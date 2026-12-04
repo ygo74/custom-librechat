@@ -1,0 +1,65 @@
+version: 1.3.19
+cache: true
+
+interface:
+  customWelcome: 'Search Bot for enterprise search'
+  theme:
+    version: 1
+    name: searchbot
+    modes:
+      light:
+        colors:
+          rgb-text-primary: '39 38 43'
+          rgb-text-secondary: '92 89 98'
+          rgb-text-tertiary: '92 89 98'
+          rgb-link: '114 83 237'
+          rgb-brand-purple: '114 83 237'
+          rgb-accent-primary: '87 57 206'
+          rgb-surface-primary: '255 255 255'
+          rgb-surface-primary-alt: '255 255 255'
+          rgb-surface-canvas: '255 255 255'
+          rgb-surface-sidebar: '245 246 250'
+          rgb-surface-secondary: '245 246 250'
+          rgb-surface-tertiary: '235 237 245'
+          rgb-surface-hover: '235 237 245'
+          rgb-surface-nav-selected: '235 237 245'
+          rgb-surface-submit: '87 57 206'
+          rgb-surface-submit-hover: '81 50 203'
+          rgb-button-primary: '87 57 206'
+          rgb-button-primary-hover: '81 50 203'
+          rgb-surface-inverted: '87 57 206'
+          rgb-surface-inverted-hover: '81 50 203'
+          rgb-text-inverted: '255 255 255'
+          rgb-border-light: '238 235 238'
+          rgb-border-medium: '201 196 212'
+          rgb-border-control: '125 119 140'
+          rgb-focus-control: '87 57 206'
+        appearance:
+          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+      dark:
+        colors:
+          rgb-text-primary: '245 246 250'
+          rgb-text-secondary: '207 202 220'
+          rgb-link: '189 170 255'
+          rgb-brand-purple: '189 170 255'
+          rgb-accent-primary: '189 170 255'
+          rgb-surface-primary: '30 28 38'
+          rgb-surface-primary-alt: '24 22 30'
+          rgb-surface-canvas: '24 22 30'
+          rgb-surface-sidebar: '30 28 38'
+          rgb-surface-secondary: '40 37 50'
+          rgb-surface-tertiary: '52 47 65'
+          rgb-surface-hover: '52 47 65'
+          rgb-surface-nav-selected: '52 47 65'
+          rgb-surface-submit: '87 57 206'
+          rgb-surface-submit-hover: '81 50 203'
+          rgb-button-primary: '87 57 206'
+          rgb-button-primary-hover: '81 50 203'
+          rgb-surface-inverted: '87 57 206'
+          rgb-surface-inverted-hover: '81 50 203'
+          rgb-text-inverted: '255 255 255'
+          rgb-border-light: '65 59 78'
+          rgb-border-control: '148 139 169'
+          rgb-focus-control: '189 170 255'
+        appearance:
+          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'

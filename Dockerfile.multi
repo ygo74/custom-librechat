@@ -88,7 +88,7 @@ COPY --from=data-provider-build /app/packages/data-provider/dist /app/packages/d
 RUN npm run build
 
 # Client build
-FROM base AS client-build
+FROM base AS client-source
 WORKDIR /app/client
 COPY client ./
 COPY --from=data-provider-build /app/packages/data-provider/dist /app/packages/data-provider/dist
@@ -102,10 +102,17 @@ COPY --from=chat-package-build /app/packages/chat/src /app/packages/chat/src
 ARG VITE_MCP_SANDBOX_URL=
 ARG NODE_MAX_OLD_SPACE_SIZE
 ENV NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}"
+
+FROM client-source AS client-build
 RUN npm run build
 
+# Build the branded assets before Vite generates the PWA precache hashes.
+FROM client-source AS searchbot-client-build
+COPY branding/searchbot /app/branding/searchbot
+RUN node /app/branding/searchbot/prepare.mjs && npm run build
+
 # API setup (including client dist)
-FROM base-min AS api-build
+FROM base-min AS api-runtime
 ARG NPM_CI_TIMEOUT_SECONDS=1500
 ARG NPM_CI_ATTEMPTS=2
 RUN mkdir -p /app/data && chmod 1777 /app/data
@@ -131,8 +138,6 @@ COPY skill ./skill
 COPY --from=data-provider-build /app/packages/data-provider/dist ./packages/data-provider/dist
 COPY --from=data-schemas-build /app/packages/data-schemas/dist ./packages/data-schemas/dist
 COPY --from=api-package-build /app/packages/api/dist ./packages/api/dist
-COPY --from=client-build /app/client/dist ./client/dist
-COPY --from=client-build /app/client/public/mcp-sandbox.html ./client/public/mcp-sandbox.html
 # Propagate build metadata into runtime env so /api/config can expose it.
 # Declared here (after the heavy install/copy steps) so that commit/date
 # changing on every CI run does not bust the cache for those layers.
@@ -146,3 +151,16 @@ WORKDIR /app/api
 EXPOSE 3080
 ENV HOST=0.0.0.0
 CMD ["node", "server/index.js"]
+
+FROM api-runtime AS searchbot
+COPY --from=searchbot-client-build /app/client/dist /app/client/dist
+COPY --from=searchbot-client-build /app/client/public/mcp-sandbox.html /app/client/public/mcp-sandbox.html
+COPY branding/searchbot/config.yaml /app/librechat.yaml
+ENV APP_TITLE="Search Bot"
+ENV CONFIG_PATH=/app/librechat.yaml
+ENV NODE_ENV=production
+
+# Keep the upstream image as the default target.
+FROM api-runtime AS api-build
+COPY --from=client-build /app/client/dist /app/client/dist
+COPY --from=client-build /app/client/public/mcp-sandbox.html /app/client/public/mcp-sandbox.html

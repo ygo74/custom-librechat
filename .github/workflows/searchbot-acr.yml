@@ -1,0 +1,82 @@
+name: Build Searchbot image for ACR
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag (empty uses the commit SHA)'
+        required: false
+        type: string
+      publish:
+        description: 'Publish to aksbootstrap.azurecr.io'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: searchbot-acr-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: aksbootstrap.azurecr.io
+  IMAGE: searchbot/librechat
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare image metadata
+        id: metadata
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          tag="${INPUT_TAG:-${GITHUB_SHA}}"
+          if [[ ! "$tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+            echo 'Invalid Docker image tag' >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - name: Sign in to Azure with OIDC
+        if: inputs.publish
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign in to ACR
+        if: inputs.publish
+        run: az acr login --name aksbootstrap
+      - name: Build image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.multi
+          target: searchbot
+          platforms: linux/amd64
+          push: ${{ inputs.publish }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.metadata.outputs.tag }}
+          cache-from: type=gha,scope=searchbot-amd64
+          cache-to: type=gha,mode=max,scope=searchbot-amd64
+          build-args: |
+            BUILD_COMMIT=${{ github.sha }}
+            BUILD_BRANCH=${{ github.ref_name }}
+            BUILD_DATE=${{ steps.metadata.outputs.date }}
+      - name: Report image
+        env:
+          TAG: ${{ steps.metadata.outputs.tag }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PUBLISHED: ${{ inputs.publish }}
+        run: |
+          echo "Image: ${REGISTRY}/${IMAGE}:${TAG}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published: ${PUBLISHED}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Digest: ${DIGEST}" >> "$GITHUB_STEP_SUMMARY"
