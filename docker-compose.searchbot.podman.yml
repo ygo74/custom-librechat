@@ -1,0 +1,21 @@
+# Apply after docker-compose.yml and docker-compose.searchbot.yml.
+# Keep host ownership under rootless Podman and label Fedora bind mounts for SELinux.
+services:
+  api:
+    userns_mode: keep-id
+    # Replace the mixed short/long upstream list to avoid duplicate .env mounts.
+    volumes: !override
+      - ./.env:/app/.env:Z
+      - ./images:/app/client/public/images:Z
+      - ./uploads:/app/uploads:Z
+      - ./logs:/app/logs:Z
+      - ./skill:/app/skill:Z
+      - librechat-data:/app/data
+  mongodb:
+    userns_mode: keep-id
+    volumes:
+      - ./data-node:/data/db:Z
+  meilisearch:
+    userns_mode: keep-id
+    volumes:
+      - ./meili_data_v1.35.1:/meili_data:Z

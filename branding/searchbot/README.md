@@ -13,10 +13,14 @@ La cible par défaut `api-build` conserve l'image LibreChat d'origine.
 
 ## Construction et publication depuis une machine locale
 
-Prérequis : Docker avec Buildx, et Azure CLI pour publier. Depuis la racine du dépôt :
+Prérequis : Podman (recommandé sur Fedora) ou Docker avec Buildx, et Azure CLI pour
+publier. Le script détecte Podman en priorité ; `CONTAINER_ENGINE=podman` ou
+`CONTAINER_ENGINE=docker` permet de choisir explicitement le moteur.
+Utiliser Podman sans `sudo` pour garder les images et la connexion ACR dans votre compte.
+Depuis la racine du dépôt :
 
 ```bash
-# Construire et charger l'image locale.
+# Construire l'image locale avec Podman ou Docker.
 bash utils/docker/acr.sh build v1
 
 # Se connecter à Azure, puis construire et publier.
@@ -31,14 +35,25 @@ Il construit le contenu du dossier local, y compris les modifications non commit
 Utiliser un dossier propre pour qu'un tag de commit identifie exactement le contenu.
 `ACR_NAME`, `ACR_REPOSITORY` et `PLATFORM` permettent de changer le registre,
 le dépôt et la plateforme (par défaut `linux/amd64`). Pour `build`, garder une seule
-plateforme compatible avec le moteur Docker local ; `publish` peut utiliser plusieurs
-plateformes si le constructeur les prend en charge.
+plateforme compatible avec le moteur local. Avec Podman, `build` et `publish`
+utilisent une seule plateforme. Avec Docker Buildx, `publish` peut utiliser plusieurs
+plateformes si le constructeur les prend en charge. Une autre architecture nécessite
+un constructeur ou une émulation adaptés.
 
-Sans Docker local, ACR Tasks peut construire directement le dossier et publier :
+Sans moteur de conteneurs local, ACR Tasks peut construire directement le dossier et publier :
 
 ```bash
 az login
 bash utils/docker/acr.sh remote v1
+```
+
+Avec Podman, le script récupère un jeton via `az acr login --expose-token` et le
+transmet à `podman login` sur son entrée standard, puis utilise `podman build` et
+`podman push`. Le jeton ne figure pas dans les arguments ni dans la sortie du script.
+Pour se connecter au registre sans reconstruire :
+
+```bash
+bash utils/docker/acr.sh login
 ```
 
 La publication locale nécessite un droit d'écriture sur le registre : `AcrPush`
@@ -80,6 +95,35 @@ utiliser un runner connecté à ce réseau.
 Le workflow doit être présent sur la branche par défaut pour apparaître dans la liste
 Actions et être lancé via `workflow_dispatch`. Les fichiers de cette branche sont
 préparés localement ; ils doivent être commités et poussés avant un lancement GitHub.
+
+## Utilisation avec Podman Compose sur Fedora
+
+Installer le fournisseur Compose si nécessaire :
+
+```bash
+sudo dnf install podman-compose
+```
+
+Préparer `.env` à partir de `.env.example` et renseigner les paramètres LibreChat.
+Définir `UID` et `GID` dans ce fichier avec les valeurs affichées par `id -u` et
+`id -g`. Créer les dossiers de données avec votre utilisateur :
+
+```bash
+mkdir -p images uploads logs data-node meili_data_v1.35.1
+```
+
+Le complément `docker-compose.searchbot.podman.yml` applique `keep-id` aux services
+qui utilisent ces identifiants et `:Z` aux volumes locaux pour SELinux. Le monter
+après les deux autres fichiers, en utilisant Podman sans `sudo` :
+
+```bash
+# Construire depuis les sources et démarrer.
+SEARCHBOT_TAG=v1 podman compose -f docker-compose.yml -f docker-compose.searchbot.yml -f docker-compose.searchbot.podman.yml up -d --build
+
+# Ou utiliser une image déjà publiée dans ACR.
+bash utils/docker/acr.sh login
+SEARCHBOT_TAG=v1 podman compose -f docker-compose.yml -f docker-compose.searchbot.yml -f docker-compose.searchbot.podman.yml up -d --no-build
+```
 
 ## Utilisation avec Docker Compose
 
