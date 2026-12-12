@@ -43,6 +43,9 @@ for (const mode of ['light', 'dark']) {
     }
     for (const background of [
       'rgb-surface-primary',
+      'rgb-surface-primary-alt',
+      'rgb-surface-secondary',
+      'rgb-surface-tertiary',
       'rgb-surface-nav-selected',
       'rgb-surface-tab-selected',
     ]) {
@@ -51,6 +54,8 @@ for (const mode of ['light', 'dark']) {
         'rgb-text-secondary',
         'rgb-text-tertiary',
         'rgb-link',
+        'rgb-link-prose',
+        'rgb-link-inline',
       ]) {
         assert.ok(
           contrast(colors[foreground], colors[background]) >= 4.5,
@@ -77,5 +82,23 @@ test('sidebar contrast overrides stay scoped to the forest theme and sidebar con
   }
   for (const role of ['surface-nav-hover', 'surface-nav-selected', 'surface-search']) {
     assert.ok(stylesheet.includes(`--${role}: var(--surface-inverted-hover);`));
+  }
+});
+
+test('yellow sidebar actions keep readable labels in every interaction state', async () => {
+  const stylesheet = await readFile(new URL('./sidebar.css', import.meta.url), 'utf8');
+  const role = (name) => {
+    const value = stylesheet.match(new RegExp(`--searchbot-action-${name}: ([\\d ]+);`));
+    assert.ok(value, `Missing action color: ${name}`);
+    return value[1];
+  };
+  for (const state of ['fill', 'hover', 'pressed']) {
+    assert.ok(contrast(role('text'), role(state)) >= 4.5, `Action text on ${state}`);
+  }
+  for (const mode of ['light', 'dark']) {
+    assert.ok(
+      contrast(role('fill'), theme.modes[mode].colors['rgb-surface-sidebar']) >= 3,
+      `${mode} action boundary on the sidebar`,
+    );
   }
 });

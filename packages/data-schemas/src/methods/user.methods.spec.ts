@@ -1430,6 +1430,26 @@ describe('User Methods - Database Tests', () => {
   });
 
   describe('acceptTerms', () => {
+    test('records a new version once and preserves its timestamp on repeated SSO logins', async () => {
+      const previous = new Date('2026-08-03T12:19:48.316Z');
+      const user = await User.create({
+        name: 'Versioned user',
+        email: 'terms-version@example.com',
+        provider: 'openid',
+        termsAccepted: true,
+        termsAcceptedAt: previous,
+        termsAcceptedVersion: 'v1',
+      });
+      const id = String(user._id);
+      const updated = await methods.acceptTerms(id, 'v2');
+      expect(updated?.termsAcceptedVersion).toBe('v2');
+      expect(updated?.termsAcceptedAt!.getTime()).toBeGreaterThan(previous.getTime());
+      const repeated = await methods.acceptTerms(id, 'v2');
+      expect(repeated?.termsAcceptedAt).toEqual(updated?.termsAcceptedAt);
+      const stored = await User.findById(id).lean();
+      expect(stored?.termsAccepted).toBe(true);
+      expect(stored?.termsAcceptedVersion).toBe('v2');
+    });
     test('sets termsAccepted and stamps termsAcceptedAt on first acceptance', async () => {
       const user = await User.create({
         name: 'Terms User',

@@ -9,6 +9,13 @@ tag="${2:-$(git rev-parse --short=12 HEAD)}"
 registry="${ACR_NAME:-aksbootstrap}"
 repository="${ACR_REPOSITORY:-searchbot/librechat}"
 image="${registry}.azurecr.io/${repository}:${tag}"
+file="${CONTAINERFILE:-Dockerfile.ubi9}"
+platform=linux/amd64
+
+if [[ "${PLATFORM:-linux/amd64}" != linux/amd64 ]]; then
+  echo 'The UBI 9 image supports a single platform: linux/amd64.' >&2
+  exit 1
+fi
 
 if [[ ! "$tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
   echo "Invalid Docker tag: $tag" >&2
@@ -30,11 +37,6 @@ case "$action" in
       *) echo 'CONTAINER_ENGINE must be podman or docker.' >&2; exit 1 ;;
     esac
     command -v "$engine" >/dev/null || { echo "Container engine not found: $engine" >&2; exit 1; }
-    platform="${PLATFORM:-linux/amd64}"
-    if [[ "$engine" == podman && "$platform" == *,* ]]; then
-      echo 'The Podman script supports one platform at a time.' >&2
-      exit 1
-    fi
     if [[ "$action" != build ]]; then
       command -v az >/dev/null || { echo 'Azure CLI is required; sign in with az login.' >&2; exit 1; }
       if [[ "$engine" == podman ]]; then
@@ -50,13 +52,13 @@ case "$action" in
       echo "Signed in to ${registry}.azurecr.io with $engine."
       exit 0
     fi
-    args=(--file Dockerfile.multi --target searchbot --platform "$platform"
+    args=(--file "$file" --target searchbot --platform "$platform"
       --build-arg "BUILD_COMMIT=$(git rev-parse HEAD)"
       --build-arg "BUILD_BRANCH=$(git branch --show-current)"
       --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
       --tag "$image")
     if [[ "$engine" == podman ]]; then
-      podman build "${args[@]}" .
+      podman build --jobs 1 "${args[@]}" .
       if [[ "$action" == publish ]]; then
         podman push "$image"
       fi
@@ -72,7 +74,7 @@ case "$action" in
     command -v az >/dev/null || { echo 'Azure CLI is required; sign in with az login.' >&2; exit 1; }
     # ACR Tasks builds and publishes without a local Docker daemon.
     az acr build --registry "$registry" --image "${repository}:${tag}" \
-      --file Dockerfile.multi --target searchbot --platform "${PLATFORM:-linux/amd64}" \
+      --file "$file" --target searchbot --platform "$platform" \
       --build-arg "BUILD_COMMIT=$(git rev-parse HEAD)" \
       --build-arg "BUILD_BRANCH=$(git branch --show-current)" \
       --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" .

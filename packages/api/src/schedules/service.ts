@@ -155,6 +155,7 @@ export interface SchedulesServiceDeps {
     tenantId?: string;
     role?: string;
     termsAccepted?: boolean;
+    termsAcceptedVersion?: string | null;
   } | null>;
   /** Reads the balance record together with the credits unexpired in-flight reservations hold. */
   findBalance: (userId: string, options?: { applyReset?: boolean }) => Promise<IBalance | null>;
@@ -711,6 +712,7 @@ export function createSchedulesService(
         tenantId: user.tenantId,
         role: user.role,
         termsAccepted: user.termsAccepted,
+        termsAcceptedVersion: user.termsAcceptedVersion,
       };
     },
     hasScheduleAccess: async (user) => {

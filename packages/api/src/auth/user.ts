@@ -21,6 +21,7 @@ export const PUBLIC_USER_RESPONSE_FIELDS = [
   'plugins',
   'twoFactorEnabled',
   'termsAccepted',
+  'termsAcceptedVersion',
   'personalization',
   'favorites',
   'skillStates',

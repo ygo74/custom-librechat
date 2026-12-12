@@ -1,0 +1,107 @@
+# UBI 9 / DNF only. Build a single linux/amd64 image with Podman.
+ARG UBI_IMAGE=registry.access.redhat.com/ubi9/ubi-minimal:9.7
+
+FROM ${UBI_IMAGE} AS runtime-base
+USER 0
+RUN --mount=type=secret,id=satellite-repos,target=/run/secrets/repos/satellite.repo \
+    --mount=type=secret,id=satellite-ca,target=/run/secrets/satellite-ca.pem \
+    --mount=type=secret,id=satellite-cert,target=/run/secrets/satellite-cert.pem \
+    --mount=type=secret,id=satellite-key,target=/run/secrets/satellite-key.pem \
+    set -eu; \
+    repos=""; \
+    if [ -s /run/secrets/repos/satellite.repo ]; then repos="--setopt=reposdir=/run/secrets/repos"; fi; \
+    microdnf $repos --setopt=install_weak_deps=0 --setopt=tsflags=nodocs update -y; \
+    microdnf $repos module enable nodejs:24 -y; \
+    microdnf $repos --setopt=install_weak_deps=0 --setopt=tsflags=nodocs install -y nodejs npm python3; \
+    microdnf clean all; \
+    rm -rf /var/cache/dnf /var/cache/yum /var/log/dnf* /var/log/yum*; \
+    node --version; npm --version; \
+    mkdir -p /app /home/node; \
+    chown 1001:0 /app /home/node; \
+    chmod g=u /home/node; \
+    printf 'node:x:1001:0:LibreChat:/home/node:/bin/bash\n' >> /etc/passwd
+
+ENV SCARF_ANALYTICS=false \
+    HUSKY=0 \
+    HOME=/home/node
+WORKDIR /app
+
+FROM runtime-base AS tools
+RUN --mount=type=secret,id=satellite-repos,target=/run/secrets/repos/satellite.repo \
+    --mount=type=secret,id=satellite-ca,target=/run/secrets/satellite-ca.pem \
+    --mount=type=secret,id=satellite-cert,target=/run/secrets/satellite-cert.pem \
+    --mount=type=secret,id=satellite-key,target=/run/secrets/satellite-key.pem \
+    set -eu; \
+    repos=""; \
+    if [ -s /run/secrets/repos/satellite.repo ]; then repos="--setopt=reposdir=/run/secrets/repos"; fi; \
+    microdnf $repos --setopt=install_weak_deps=0 --setopt=tsflags=nodocs install -y gcc gcc-c++ make python3-pip; \
+    microdnf clean all; \
+    rm -rf /var/cache/dnf /var/cache/yum /var/log/dnf* /var/log/yum*
+
+COPY package.json package-lock.json ./
+COPY api/package.json ./api/package.json
+COPY client/package.json ./client/package.json
+COPY packages/api/package.json ./packages/api/package.json
+COPY packages/data-provider/package.json ./packages/data-provider/package.json
+COPY packages/data-schemas/package.json ./packages/data-schemas/package.json
+COPY packages/client/package.json ./packages/client/package.json
+COPY packages/chat/package.json ./packages/chat/package.json
+COPY vendor/code ./vendor/code
+
+FROM tools AS build
+RUN --mount=type=secret,id=npmrc,target=/home/node/.npmrc \
+    npm ci --no-audit --no-fund && npm cache clean --force
+COPY . .
+ARG NODE_MAX_OLD_SPACE_SIZE=3072
+ARG VITE_MCP_SANDBOX_URL=
+ENV NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}" \
+    RAYON_NUM_THREADS=2
+RUN node branding/searchbot/prepare.mjs && npm run frontend
+
+FROM tools AS production
+# Install only backend workspaces: frontend dependencies never enter the runtime image.
+RUN --mount=type=secret,id=npmrc,target=/home/node/.npmrc \
+    npm ci --omit=dev --no-audit --no-fund \
+      --workspace=api --workspace=packages/api \
+      --workspace=packages/data-provider --workspace=packages/data-schemas \
+      --include-workspace-root && \
+    npm cache clean --force && \
+    rm -rf /home/node/.npm /root/.npm
+ARG UV_VERSION=0.9.5
+RUN --mount=type=secret,id=pip-config,target=/run/secrets/pip.conf \
+    PIP_CONFIG_FILE=/run/secrets/pip.conf python3 -m pip install \
+      --no-cache-dir --no-compile --prefix=/opt/uv "uv==${UV_VERSION}" && \
+    /opt/uv/bin/uv --version
+
+FROM runtime-base AS searchbot
+COPY --from=production --chown=1001:0 /app /app
+COPY --from=production /opt/uv/bin/uv /opt/uv/bin/uvx /usr/local/bin/
+COPY --chown=1001:0 api ./api
+COPY --chown=1001:0 config ./config
+COPY --chown=1001:0 skill ./skill
+COPY --from=build --chown=1001:0 /app/packages/api/dist ./packages/api/dist
+COPY --from=build --chown=1001:0 /app/packages/data-provider/dist ./packages/data-provider/dist
+COPY --from=build --chown=1001:0 /app/packages/data-schemas/dist ./packages/data-schemas/dist
+COPY --from=build --chown=1001:0 /app/client/dist ./client/dist
+COPY --from=build --chown=1001:0 /app/client/public/mcp-sandbox.html ./client/public/mcp-sandbox.html
+COPY --chown=1001:0 branding/searchbot/config.yaml ./librechat.yaml
+RUN mkdir -p client/public/images logs uploads data && \
+    touch .env && \
+    chown -R 1001:0 client/public logs uploads data .env && \
+    chmod -R g=u client/public logs uploads data .env && \
+    chmod 1777 data
+ARG BUILD_COMMIT=
+ARG BUILD_BRANCH=
+ARG BUILD_DATE=
+ENV BUILD_COMMIT=${BUILD_COMMIT} \
+    BUILD_BRANCH=${BUILD_BRANCH} \
+    BUILD_DATE=${BUILD_DATE} \
+    HOST=0.0.0.0 \
+    NODE_ENV=production \
+    APP_TITLE="Search Bot" \
+    LIBRECHAT_LOG_DIR=/app/logs \
+    CONFIG_PATH=/app/librechat.yaml
+USER 1001
+EXPOSE 3080
+WORKDIR /app/api
+CMD ["node", "server/index.js"]

@@ -2293,8 +2293,10 @@ export function getUserTerms(): Promise<t.TUserTermsResponse> {
   return request.get(endpoints.userTerms());
 }
 
-export function acceptTerms(): Promise<t.TAcceptTermsResponse> {
-  return request.post(endpoints.acceptUserTerms());
+export function acceptTerms(termsVersion?: string | null): Promise<t.TAcceptTermsResponse> {
+  return request.post(endpoints.acceptUserTerms(), {
+    termsVersion: termsVersion ?? null,
+  });
 }
 
 export function getBanner(): Promise<t.TBannerResponse> {

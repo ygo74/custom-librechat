@@ -101,14 +101,14 @@ describe('createTermsAcceptanceGate', () => {
     expect(outcome(await run(createRequest('POST', '/api/user/terms/accept-all')))).toBe('blocked');
   });
 
-  it('allows a user who has accepted without reading config', async () => {
+  it('allows an accepted user after checking the current policy', async () => {
     const req = createRequest('POST', '/api/agents/chat/agents', {
       id: 'user-1',
       termsAccepted: true,
     });
     const result = await run(req);
     expect(outcome(result)).toBe('allowed');
-    expect(result.getAppConfig).not.toHaveBeenCalled();
+    expect(result.getAppConfig).toHaveBeenCalled();
   });
 
   it('allows an unauthenticated request through to the route', async () => {
@@ -205,14 +205,14 @@ describe('createTermsRouteGate', () => {
     );
   });
 
-  it('allows a user who has accepted without reading config', async () => {
+  it('allows an accepted user after checking the current policy', async () => {
     const req = createRequest('GET', '/api/mcp/github/oauth/initiate', {
       id: 'user-1',
       termsAccepted: true,
     });
     const result = await runRoute(req);
     expect(outcome(result)).toBe('allowed');
-    expect(result.getAppConfig).not.toHaveBeenCalled();
+    expect(result.getAppConfig).toHaveBeenCalled();
   });
 
   it('leaves an unauthenticated request to the route authentication', async () => {
@@ -325,7 +325,25 @@ describe('allowBeforeTermsAcceptance', () => {
 
 describe('createTermsBlockCheck', () => {
   const check = (config: AppConfig | undefined) =>
-    createTermsBlockCheck({ getAppConfig: jest.fn().mockResolvedValue(config) });
+    createTermsBlockCheck({
+      getAppConfig: jest.fn().mockResolvedValue(config),
+    });
+
+  it.each([
+    ['v1', true],
+    ['v2', false],
+    [null, true],
+  ])('checks saved version %s against the active terms', async (saved, blocked) => {
+    const config = configWith(true);
+    config.interfaceConfig!.termsOfService!.version = 'v2';
+    expect(
+      await check(config)({
+        id: 'user-1',
+        termsAccepted: true,
+        termsAcceptedVersion: saved,
+      }),
+    ).toBe(blocked);
+  });
 
   it('blocks an unaccepted user when modalAcceptance is on, regardless of method', async () => {
     expect(await check(configWith(true))({ id: 'user-1', termsAccepted: false })).toBe(true);

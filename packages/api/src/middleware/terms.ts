@@ -1,10 +1,13 @@
-import { TERMS_NOT_ACCEPTED_CODE } from 'librechat-data-provider';
+import { hasAcceptedTerms, TERMS_NOT_ACCEPTED_CODE } from 'librechat-data-provider';
 import type { NextFunction, Request, Response } from 'express';
 import type { AppConfig } from '@librechat/data-schemas';
 import type { AppConfigUserLike, GetAppConfigOptions } from '~/app/service';
 import { resolveStrictAppConfig } from '~/app/service';
 
-type TermsUser = AppConfigUserLike & { termsAccepted?: boolean };
+type TermsUser = AppConfigUserLike & {
+  termsAccepted?: boolean;
+  termsAcceptedVersion?: string | null;
+};
 
 export interface TermsAcceptanceGateDependencies {
   getAppConfig: (options: GetAppConfigOptions) => Promise<AppConfig | undefined>;
@@ -71,16 +74,17 @@ function getPathname(req: Request): string {
 
 /**
  * Whether the user must accept the terms before anything is processed on their behalf. The
- * config is read only for a user who has not accepted, and fails closed: an override lookup
+ * config is read to compare the current version, and fails closed: an override lookup
  * failure throws rather than falling back to a base config that may leave the gate off.
  */
 export function createTermsBlockCheck(deps: TermsAcceptanceGateDependencies) {
   return async (user: TermsUser | undefined): Promise<boolean> => {
-    if (user == null || user.termsAccepted === true) {
+    if (user == null) {
       return false;
     }
     const appConfig = await resolveStrictAppConfig(deps.getAppConfig, user);
-    return appConfig?.interfaceConfig?.termsOfService?.modalAcceptance === true;
+    const terms = appConfig?.interfaceConfig?.termsOfService;
+    return terms?.modalAcceptance === true && !hasAcceptedTerms(user, terms);
   };
 }
 
@@ -128,8 +132,7 @@ export function createTermsRouteGate(
  * chats, uploads or any other processing. A router that mounts `allowBeforeTermsAcceptance`
  * opts its requests out, and a read route that starts a flow opts back in with
  * `createTermsRouteGate`. Runs after authentication and reads `termsAccepted` from
- * the user document already on the request; the config is resolved only for a user who has not
- * accepted and is attempting a write.
+ * the user document already on the request; the current policy is resolved for writes to compare the accepted version.
  */
 export function createTermsAcceptanceGate(
   deps: TermsAcceptanceGateDependencies,

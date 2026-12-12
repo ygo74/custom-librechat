@@ -3754,6 +3754,7 @@ const linkUrlSchema = z
   .refine(isSafeLinkUrl, { message: 'must be an http(s), mailto: or tel: URL, or a relative URL' });
 
 const termsOfServiceSchema = z.object({
+  version: z.string().trim().min(1).max(128).optional(),
   externalUrl: linkUrlSchema.optional(),
   openNewTab: z.boolean().optional(),
   modalAcceptance: z.boolean().optional(),
@@ -3762,6 +3763,17 @@ const termsOfServiceSchema = z.object({
 });
 
 export type TTermsOfService = z.infer<typeof termsOfServiceSchema>;
+
+/** Unversioned deployments retain their existing acceptances. */
+export function hasAcceptedTerms(
+  user: { termsAccepted?: boolean; termsAcceptedVersion?: string | null } | null | undefined,
+  terms: TTermsOfService | undefined,
+): boolean {
+  return (
+    user?.termsAccepted === true &&
+    (terms?.version == null || user.termsAcceptedVersion === terms.version)
+  );
+}
 
 // Schema for localized string (either simple string or language-keyed object)
 const localizedStringSchema = z.union([z.string(), z.record(z.string(), z.string())]);

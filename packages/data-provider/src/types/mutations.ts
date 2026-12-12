@@ -417,12 +417,7 @@ export type UpdateConversationTagOptions = MutationOptions<
 >;
 export type DeleteConversationTagOptions = MutationOptions<types.TConversationTag, string>;
 
-export type AcceptTermsMutationOptions = MutationOptions<
-  types.TAcceptTermsResponse,
-  void,
-  unknown,
-  void
->;
+export type AcceptTermsMutationOptions = MutationOptions<types.TAcceptTermsResponse, void>;
 
 /* Tools */
 export type UpdatePluginAuthOptions = MutationOptions<types.TUser, types.TUpdateUserPlugins>;

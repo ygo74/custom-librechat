@@ -639,7 +639,7 @@ export function createBrowserSetupBackend(
     async getUser(id) {
       const user = await mongoose.models.User.findById(id)
         .select(
-          '_id tenantId role idOnTheSource provider emailVerified twoFactorEnabled termsAccepted expiresAt agentTriggerDeletionStartedAt',
+          '_id tenantId role idOnTheSource provider emailVerified twoFactorEnabled termsAccepted termsAcceptedVersion expiresAt agentTriggerDeletionStartedAt',
         )
         .lean<IUser>();
       if (user == null) return null;
@@ -652,6 +652,7 @@ export function createBrowserSetupBackend(
         emailVerified: user.emailVerified,
         twoFactorEnabled: user.twoFactorEnabled,
         termsAccepted: user.termsAccepted,
+        termsAcceptedVersion: user.termsAcceptedVersion,
         expiresAt: user.expiresAt,
         agentTriggerDeletionStartedAt: user.agentTriggerDeletionStartedAt,
       };

@@ -77,6 +77,7 @@ export interface ScheduleUserContext {
   role?: string;
   /** Absent on an owner row that predates the flag, which counts as not accepted. */
   termsAccepted?: boolean;
+  termsAcceptedVersion?: string | null;
 }
 
 /**

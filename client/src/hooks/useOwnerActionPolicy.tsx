@@ -36,6 +36,7 @@ export function OwnerTermsModal({
       onDecline={() => policy.logout('/login?redirect=false')}
       title={policy.termsConfig?.modalTitle}
       modalContent={policy.termsConfig?.modalContent}
+      termsVersion={policy.termsConfig?.version}
     />
   );
 }

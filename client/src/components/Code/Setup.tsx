@@ -296,6 +296,7 @@ function Review({ attemptId, userId }: { attemptId: string; userId: string }) {
         onDecline={() => logout('/login?redirect=false')}
         title={termsConfig?.modalTitle}
         modalContent={termsConfig?.modalContent}
+        termsVersion={termsConfig?.version}
       />
     </>
   );

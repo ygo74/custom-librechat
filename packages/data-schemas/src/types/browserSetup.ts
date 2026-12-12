@@ -136,6 +136,7 @@ export type BrowserSetupUser = {
   emailVerified?: boolean;
   twoFactorEnabled?: boolean;
   termsAccepted?: boolean;
+  termsAcceptedVersion?: string | null;
   agentTriggerDeletionStartedAt?: Date | null;
   expiresAt?: Date;
 };
