@@ -20,6 +20,40 @@ ses images ou ses fichiers de police. Ce fichier est un fragment de configuratio
 pas un remplacement complet de votre configuration LibreChat. La palette violette
 de `config.yaml` reste le défaut de l'image.
 
+### Montrer les deux variantes avec la même image
+
+| Variante | Fragment à utiliser pour `interface.theme` | Nom du thème | Fond latéral clair |
+| --- | --- | --- | --- |
+| Fond clair et accents verts | `theme-standard.yaml` | `searchbot` | `#F5F6FA` |
+| Variante verte | `theme.yaml` | `searchbot-forest` | `#00635B` |
+
+Copier uniquement le bloc `interface.theme` du fragment choisi dans votre fichier
+externe monté sous `/app/librechat.yaml`, puis redémarrer `LibreChat-API` et recharger
+la page. La même image convient aux deux présentations et conserve les mêmes logos.
+Pour présenter les deux en parallèle, utiliser deux déploiements avec le même tag
+d'image et un fichier YAML différent pour chacun.
+
+`theme-standard.yaml` définit explicitement les sélections vert clair des menus,
+le fond teinté des messages utilisateur et le bouton d'envoi vert. Le panneau
+latéral reste clair ; les règles CSS de la variante `searchbot-forest` ne s'activent
+pas. La palette violette historique reste disponible dans `config.yaml`.
+
+Les noms `searchbot` et `searchbot-forest` ne sont pas des thèmes intégrés à LibreChat :
+ils identifient les définitions complètes de ces fichiers. `theme: searchbot` seul
+ne charge aucune palette. Pour vérifier le thème effectivement servi, consulter
+`interface.theme` dans la réponse de `/api/config`, puis l'attribut `data-theme` de
+la racine HTML dans les outils du navigateur. Il doit correspondre au nom du fragment
+choisi après le redémarrage de l'API et le rechargement de la page.
+
+Le fond du panneau est défini par `rgb-surface-sidebar` dans chaque mode du YAML.
+Les règles de texte blanc, de champs lisibles et de boutons jaunes de `sidebar.css`
+ne s'activent que pour `name: searchbot-forest`. Il faut remplacer le bloc complet,
+car changer uniquement le nom ne remplace pas les couleurs. Retirer `interface.theme`
+revient au thème natif LibreChat ; c'est différent de la première palette Search Bot.
+L'image doit contenir la dernière feuille CSS pour afficher toutes les corrections
+de la variante verte ; une fois cette image construite, la bascule ne nécessite
+aucune nouvelle construction.
+
 | Rôle | Clair | Sombre |
 | --- | --- | --- |
 | Liens et accent | `#00635B` | `#70D1C1` |
