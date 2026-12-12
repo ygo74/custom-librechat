@@ -1,10 +1,12 @@
 services:
   api:
+    platform: linux/amd64
     image: aksbootstrap.azurecr.io/searchbot/librechat:${SEARCHBOT_TAG:-latest}
     build:
       context: .
-      dockerfile: Dockerfile.multi
+      dockerfile: Dockerfile.ubi9
       target: searchbot
     environment:
       APP_TITLE: Search Bot
+      LIBRECHAT_LOG_DIR: /app/logs
       CONFIG_PATH: /app/librechat.yaml

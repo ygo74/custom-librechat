@@ -2122,17 +2122,27 @@ export const useResendVerificationEmail = (
 
 export const useAcceptTermsMutation = (
   options?: t.AcceptTermsMutationOptions,
+  termsVersion?: string | null,
 ): UseMutationResult<t.TAcceptTermsResponse, unknown, void, unknown> => {
   const queryClient = useQueryClient();
-  return useMutation(() => dataService.acceptTerms(), {
-    onSuccess: (data, variables, context) => {
-      queryClient.setQueryData<t.TUserTermsResponse>([QueryKeys.userTerms], {
-        termsAccepted: true,
-        termsAcceptedAt: data.termsAcceptedAt,
-      });
-      options?.onSuccess?.(data, variables, context);
+  return useMutation<t.TAcceptTermsResponse, unknown, void, unknown>(
+    () => dataService.acceptTerms(termsVersion),
+    {
+      onSuccess: (data, variables, context) => {
+        queryClient.setQueryData<t.TUserTermsResponse>([QueryKeys.userTerms], {
+          termsAccepted: true,
+          termsAcceptedAt: data.termsAcceptedAt,
+          termsAcceptedVersion: data.termsAcceptedVersion,
+          termsVersion: termsVersion ?? null,
+        });
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        void queryClient.invalidateQueries([QueryKeys.startupConfig]);
+        void queryClient.invalidateQueries([QueryKeys.userTerms]);
+        options?.onError?.(error, variables, context);
+      },
+      onMutate: options?.onMutate,
     },
-    onError: options?.onError,
-    onMutate: options?.onMutate,
-  });
+  );
 };

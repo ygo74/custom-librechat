@@ -143,8 +143,9 @@ function RootLayout() {
   const fileMap = useFileMap({ isAuthenticated });
 
   const { data: config, isSuccess: isConfigReady, error: configError } = useGetStartupConfig();
-  const { data: termsData } = useUserTermsQuery({
+  const { data: termsData, isFetching: isTermsFetching } = useUserTermsQuery({
     enabled: isAuthenticated && config?.interface?.termsOfService?.modalAcceptance === true,
+    refetchOnMount: 'always',
   });
   const highlightThrottleMs = normalizeCodeHighlightThrottleMs(
     config?.interface?.codeHighlightThrottleMs,
@@ -153,10 +154,14 @@ function RootLayout() {
   useSearchEnabled(isAuthenticated);
 
   useEffect(() => {
-    if (termsData) {
-      setShowTerms(!termsData.termsAccepted);
+    if (termsData && !isTermsFetching) {
+      setShowTerms(
+        !termsData.termsAccepted ||
+          (config?.interface?.termsOfService?.version != null &&
+            termsData.termsAcceptedVersion !== config.interface.termsOfService.version),
+      );
     }
-  }, [termsData]);
+  }, [termsData, isTermsFetching, config?.interface?.termsOfService?.version]);
 
   /** The overscroll guard in style.css keys off this attribute: drawer mode is decided
    *  against the scaled root font size, which a media query cannot read. */
@@ -263,6 +268,7 @@ function RootLayout() {
                 onDecline={handleDeclineTerms}
                 title={config.interface.termsOfService.modalTitle}
                 modalContent={config.interface.termsOfService.modalContent}
+                termsVersion={config.interface.termsOfService.version}
               />
             )}
           </AssistantsMapContext.Provider>

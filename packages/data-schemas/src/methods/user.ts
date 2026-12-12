@@ -59,9 +59,13 @@ export function createUserMethods(
   mongoose: typeof import('mongoose'),
   deps: UserMethodDeps = {},
 ): {
-  findScheduleOwner: (
-    userId: string,
-  ) => Promise<{ _id: string; tenantId?: string; role?: string; termsAccepted?: boolean } | null>;
+  findScheduleOwner: (userId: string) => Promise<{
+    _id: string;
+    tenantId?: string;
+    role?: string;
+    termsAccepted?: boolean;
+    termsAcceptedVersion?: string | null;
+  } | null>;
   findUser: (
     searchCriteria: FilterQuery<IUser>,
     fieldsToSelect?: string | string[] | null,
@@ -103,7 +107,7 @@ export function createUserMethods(
     guard: TwoFactorEnrollmentGuard,
     updateData: TwoFactorEnrollmentUpdate,
   ) => Promise<IUser | null>;
-  acceptTerms: (userId: string) => Promise<IUser | null>;
+  acceptTerms: (userId: string, version?: string | null) => Promise<IUser | null>;
   resetTermsAcceptance: () => Promise<{ modifiedCount: number }>;
   searchUsers: ({
     searchPattern,
@@ -561,26 +565,17 @@ export function createUserMethods(
     return evictAuthUserDocsForUsers(deps.getCache, [userId]);
   }
 
-  /**
-   * Atomically records terms acceptance for a user.
-   * A null-guarded claim stamps termsAcceptedAt only when no timestamp is
-   * already stored (explicit null from the schema default, a missing legacy
-   * field, or a terms reset), so the first acceptance within a terms cycle is
-   * preserved across concurrent or repeated requests. The repeat-acceptance
-   * fallback is guarded by the exact complement (a non-null timestamp) so it
-   * can never resurrect termsAccepted into a cycle that config/reset-terms.js
-   * started between the two updates; when both guards miss because a reset
-   * raced in, the claim retries and records a fresh stamped acceptance. Plain
-   * updates are used instead of an aggregation pipeline with $$NOW, which
-   * Amazon DocumentDB rejects.
-   */
   /** Withdraws every user's acceptance and evicts their cached auth documents, so a reset takes effect at once. */
   async function resetTermsAcceptance(): Promise<{ modifiedCount: number }> {
     const User = mongoose.models.User;
     const result = await User.updateMany(
       {},
       {
-        $set: { termsAccepted: false, termsAcceptedAt: null },
+        $set: {
+          termsAccepted: false,
+          termsAcceptedAt: null,
+          termsAcceptedVersion: null,
+        },
         $unset: { termsAcceptedSource: 1 },
       },
     );
@@ -609,14 +604,26 @@ export function createUserMethods(
     return { modifiedCount: result.modifiedCount };
   }
 
-  async function acceptTerms(userId: string): Promise<IUser | null> {
+  /**
+   * Stamps the first acceptance of a version; repeats keep that timestamp.
+   * Complementary guards on timestamp and version prevent a repeat from restoring
+   * acceptance across a reset. Plain updates keep Amazon DocumentDB compatibility.
+   */
+  async function acceptTerms(userId: string, version: string | null = null): Promise<IUser | null> {
     const User = mongoose.models.User;
     const maxAttempts = 3;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const firstAcceptance = await User.findOneAndUpdate(
-        { _id: userId, termsAcceptedAt: null },
         {
-          $set: { termsAccepted: true, termsAcceptedAt: new Date() },
+          _id: userId,
+          $or: [{ termsAcceptedAt: null }, { termsAcceptedVersion: { $ne: version } }],
+        },
+        {
+          $set: {
+            termsAccepted: true,
+            termsAcceptedAt: new Date(),
+            termsAcceptedVersion: version,
+          },
           $unset: { termsAcceptedSource: 1 },
         },
         { new: true, runValidators: true },
@@ -626,7 +633,11 @@ export function createUserMethods(
         return firstAcceptance;
       }
       const reacceptance = await User.findOneAndUpdate(
-        { _id: userId, termsAcceptedAt: { $ne: null } },
+        {
+          _id: userId,
+          termsAcceptedAt: { $ne: null },
+          termsAcceptedVersion: version,
+        },
         { $set: { termsAccepted: true } },
         { new: true, runValidators: true },
       ).lean<IUser>();
@@ -1163,11 +1174,15 @@ export function createUserMethods(
     return updated;
   }
 
-  async function findScheduleOwner(
-    userId: string,
-  ): Promise<{ _id: string; tenantId?: string; role?: string; termsAccepted?: boolean } | null> {
+  async function findScheduleOwner(userId: string): Promise<{
+    _id: string;
+    tenantId?: string;
+    role?: string;
+    termsAccepted?: boolean;
+    termsAcceptedVersion?: string | null;
+  } | null> {
     const user = await mongoose.models.User.findById(userId)
-      .select('_id tenantId role termsAccepted')
+      .select('_id tenantId role termsAccepted termsAcceptedVersion')
       .lean<IUser>();
     return user
       ? {
@@ -1175,6 +1190,7 @@ export function createUserMethods(
           tenantId: user.tenantId,
           role: user.role,
           termsAccepted: user.termsAccepted,
+          termsAcceptedVersion: user.termsAcceptedVersion,
         }
       : null;
   }

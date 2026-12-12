@@ -18,7 +18,14 @@ jest.mock('@librechat/client', () => ({
   useToastContext: () => ({ showToast: mockShowToast }),
 }));
 
-const mockStartupConfig = {
+const mockStartupConfig: {
+  isFetching: boolean;
+  isLoading: boolean;
+  isError: boolean;
+  data: Omit<Partial<TStartupConfig>, 'interface'> & {
+    interface?: Partial<TStartupConfig['interface']>;
+  };
+} = {
   isFetching: false,
   isLoading: false,
   isError: false,
@@ -159,6 +166,30 @@ test('renders login form', () => {
     'href',
     'mock-server/oauth/saml',
   );
+});
+
+test('keeps OpenID redirect available without a pre-login terms dialog', () => {
+  const { queryByRole, queryByText, getAllByRole } = setup({
+    useGetStartupConfigReturnValue: {
+      ...mockStartupConfig,
+      data: {
+        ...mockStartupConfig.data,
+        openidAutoRedirect: true,
+        interface: {
+          termsOfService: {
+            modalAcceptance: true,
+            version: 'v2',
+            modalContent: 'Terms for signed-in users',
+          },
+        },
+      },
+    },
+  });
+  expect(queryByRole('dialog')).not.toBeInTheDocument();
+  expect(queryByText('Terms for signed-in users')).not.toBeInTheDocument();
+  for (const link of getAllByRole('link', { name: /Test OpenID/i })) {
+    expect(link).toHaveAttribute('href', 'mock-server/oauth/openid');
+  }
 });
 
 test('calls loginUser.mutate on login', async () => {

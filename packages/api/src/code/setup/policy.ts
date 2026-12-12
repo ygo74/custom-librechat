@@ -1,3 +1,4 @@
+import { hasAcceptedTerms } from 'librechat-data-provider';
 import { runAsSystem, tenantStorage } from '@librechat/data-schemas';
 import { normalizeBrowserEnrollmentInstance } from '@librechat/code/browser-enrollment';
 import type { AppConfig, BrowserSetupSession, BrowserSetupUser } from '@librechat/data-schemas';
@@ -110,7 +111,7 @@ export function createSetupPolicy(deps: SetupPolicyDependencies): {
   function assertTerms(config: AppConfig, user: SetupUser): void {
     if (
       config.interfaceConfig?.termsOfService?.modalAcceptance === true &&
-      user.termsAccepted !== true
+      !hasAcceptedTerms(user, config.interfaceConfig?.termsOfService)
     ) {
       throw new SetupPolicyError('POLICY_WITHDRAWN');
     }

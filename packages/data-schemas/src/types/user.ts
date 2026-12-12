@@ -65,6 +65,7 @@ export interface IUser extends Document {
   expiresAt?: Date;
   termsAccepted?: boolean;
   termsAcceptedAt?: Date | null;
+  termsAcceptedVersion?: string | null;
   /** Present only when termsAcceptedAt was backfilled by config/migrate-terms-timestamp.js. */
   termsAcceptedSource?: 'migration';
   /** Internal fence that prevents agent-trigger admission during account deletion. */

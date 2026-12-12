@@ -12,6 +12,7 @@ const TermsAndConditionsModal = ({
   onDecline,
   title,
   modalContent,
+  termsVersion,
 }: {
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
@@ -20,18 +21,25 @@ const TermsAndConditionsModal = ({
   title?: string;
   contentUrl?: string;
   modalContent?: TTermsOfService['modalContent'];
+  termsVersion?: string | null;
 }) => {
   const localize = useLocalize();
   const { showToast } = useToastContext();
-  const acceptTermsMutation = useAcceptTermsMutation({
-    onSuccess: () => {
-      onAccept();
-      onOpenChange(false);
+  const acceptTermsMutation = useAcceptTermsMutation(
+    {
+      onSuccess: () => {
+        onAccept();
+        onOpenChange(false);
+      },
+      onError: () => {
+        showToast({
+          message: localize('com_ui_terms_accept_failed'),
+          status: 'error',
+        });
+      },
     },
-    onError: () => {
-      showToast({ message: localize('com_ui_terms_accept_failed'), status: 'error' });
-    },
-  });
+    termsVersion,
+  );
 
   const handleAccept = () => {
     acceptTermsMutation.mutate();

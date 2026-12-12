@@ -23,6 +23,7 @@ const {
   finalizeMCPAuthorizationMutation,
   clearSessionHintCookie,
   compareSecret,
+  createUserTermsHandlers,
 } = require('@librechat/api');
 const { Tools, Constants, FileSources } = require('librechat-data-provider');
 const { updateUserPluginAuth, deleteUserPluginAuth } = require('~/server/services/PluginService');
@@ -86,6 +87,7 @@ const PUBLIC_USER_RESPONSE_FIELDS = [
   'plugins',
   'twoFactorEnabled',
   'termsAccepted',
+  'termsAcceptedVersion',
   'personalization',
   'favorites',
   'skillStates',
@@ -125,37 +127,13 @@ const getUserController = async (req, res) => {
   res.status(200).send(userData);
 };
 
-const getTermsStatusController = async (req, res) => {
-  try {
-    const user = await db.getUserById(req.user.id, 'termsAccepted termsAcceptedAt');
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-    res.status(200).json({
-      termsAccepted: !!user.termsAccepted,
-      termsAcceptedAt: user.termsAcceptedAt || null,
-    });
-  } catch (error) {
-    logger.error('Error fetching terms acceptance status:', error);
-    res.status(500).json({ message: 'Error fetching terms acceptance status' });
-  }
-};
-
-const acceptTermsController = async (req, res) => {
-  try {
-    const user = await db.acceptTerms(req.user.id);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-    res.status(200).json({
-      message: 'Terms accepted successfully',
-      termsAcceptedAt: user.termsAcceptedAt,
-    });
-  } catch (error) {
-    logger.error('Error accepting terms:', error);
-    res.status(500).json({ message: 'Error accepting terms' });
-  }
-};
+const { status: getTermsStatusController, accept: acceptTermsController } = createUserTermsHandlers(
+  {
+    getAppConfig,
+    getUserById: db.getUserById,
+    acceptTerms: db.acceptTerms,
+  },
+);
 
 /** Runtime hooks for MCP servers removed with a deleted account. */
 const createMCPServerCleanup = (userId) => ({

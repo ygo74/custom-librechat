@@ -1,9 +1,14 @@
 :root[data-theme='searchbot-forest'] [data-icon-motion-scope='sidebar'] {
+  --searchbot-action-fill: 196 178 0;
+  --searchbot-action-hover: 176 160 0;
+  --searchbot-action-pressed: 166 151 0;
+  --searchbot-action-text: 0 51 47;
   --text-primary: var(--text-inverted);
   --text-secondary: var(--text-inverted);
   --text-secondary-alt: var(--text-inverted);
   --text-tertiary: var(--text-inverted);
   --text-muted: var(--text-inverted);
+  --field-text: var(--text-inverted);
   --link: var(--text-inverted);
   --link-hover: var(--text-inverted);
   --focus-control: var(--text-inverted);
@@ -16,4 +21,52 @@
   --surface-active-alt: var(--surface-inverted-hover);
   --surface-pressed: var(--surface-inverted-hover);
   --surface-search: var(--surface-inverted-hover);
+}
+
+/* Filled controls and icon tiles own a different surface from the green panel.
+ * link-prose keeps the mode's green ink without inheriting the sidebar's white link. */
+:root[data-theme='searchbot-forest'] [data-icon-motion-scope='sidebar'] :is(
+  .bg-presentation,
+  .bg-surface-primary,
+  .bg-surface-primary-alt,
+  .bg-surface-secondary,
+  .bg-surface-tertiary
+) {
+  --text-primary: var(--link-prose);
+  --text-secondary: var(--link-prose);
+  --text-secondary-alt: var(--link-prose);
+  --text-tertiary: var(--link-prose);
+  --text-muted: var(--link-prose);
+  --field-text: var(--link-prose);
+  --link: var(--link-prose);
+  --link-hover: var(--link-inline);
+  --focus-control: var(--link-prose);
+  --focus-outline: var(--link-prose);
+  --surface-hover: var(--surface-tertiary);
+  --surface-hover-alt: var(--surface-tertiary);
+  --surface-nav-hover: var(--surface-tertiary);
+  --surface-nav-selected: var(--surface-tertiary);
+  --surface-active: var(--surface-tertiary);
+  --surface-active-alt: var(--surface-tertiary);
+  --surface-pressed: var(--surface-tertiary);
+  --surface-search: var(--surface-tertiary);
+}
+
+/* Primary actions stand out from the green panel. Navigation, icon controls,
+ * outlined actions and destructive buttons keep their own treatments. */
+:root[data-theme='searchbot-forest'] [data-icon-motion-scope='sidebar'] :is(
+  .bg-button-primary,
+  .bg-surface-submit
+) {
+  --button-primary: var(--searchbot-action-fill);
+  --button-primary-hover: var(--searchbot-action-hover);
+  --surface-submit: var(--searchbot-action-fill);
+  --surface-submit-hover: var(--searchbot-action-hover);
+  --surface-inverted-pressed: var(--searchbot-action-pressed);
+  --text-primary: var(--searchbot-action-text);
+  --text-secondary: var(--searchbot-action-text);
+  --text-inverted: var(--searchbot-action-text);
+  --text-on-status: var(--searchbot-action-text);
+  border: 1px solid rgb(var(--searchbot-action-fill));
+  color: rgb(var(--searchbot-action-text));
 }

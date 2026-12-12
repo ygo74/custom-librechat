@@ -6,10 +6,11 @@ fond blanc, barre latérale `#f5f6fa`, liens `#7253ed` et boutons `#5739ce`.
 Le mode sombre utilise une déclinaison de ces couleurs ; les modes de contraste élevé
 de LibreChat restent prioritaires. La police est celle du système, comme sur le site.
 
-La cible `searchbot` de `Dockerfile.multi` compile les icônes, le titre HTML et le
+La cible `searchbot` de `Dockerfile.ubi9` compile les icônes, le titre HTML et le
 manifeste PWA avant de calculer les empreintes du cache hors ligne. Elle embarque
 `config.yaml` sous `/app/librechat.yaml`, avec `APP_TITLE=Search Bot`.
-La cible par défaut `api-build` conserve l'image LibreChat d'origine.
+La construction UBI 9 est la variante par défaut du script ACR, du workflow et de
+Compose. Le fichier `Dockerfile.multi` conserve les anciennes cibles Alpine.
 
 ## Proposition de thème vert
 
@@ -46,6 +47,19 @@ ces conteneurs conservent leurs couleurs. Cette portée locale est nécessaire c
 le contrat de thème ne propose pas de couleur de texte propre à la barre latérale.
 La feuille réutilise les variables sémantiques du thème plutôt que des couleurs
 codées en dur et n'est importée que pendant la préparation de l'image Searchbot.
+Les champs clairs, sélecteurs de modèle et de catégorie, boutons segmentés et fonds
+d'icônes MCP utilisent le vert du thème pour leur texte, leurs indications de saisie
+et leurs icônes. Les champs transparents et les libellés sur le panneau vert restent
+blancs. En mode sombre, les surfaces et le vert suivent la palette sombre.
+Cette correction nécessite elle aussi de reconstruire l'image Searchbot.
+
+Sur le panneau vert, les boutons d'action principaux (dont « Enregistrer comme
+pré-réglage ») ont un fond jaune `#C4B200`, un survol `#B0A000` et un état pressé
+`#A69700`. Leur texte vert foncé `#00332F` reste lisible dans les trois états ;
+la bordure jaune conserve la délimitation au survol. Les actions secondaires comme
+« Réinitialiser » gardent leur contour. Ces couleurs sont définies par les variables
+`--searchbot-action-*` de `sidebar.css` et s'appliquent aux deux modes du thème vert.
+Les boutons du chat et des autres thèmes gardent leurs couleurs.
 
 ## Logo dans la navigation
 
@@ -69,6 +83,113 @@ Les tests contrôlent la préparation du logo, les tokens du thème et un contra
 minimal de `4.5:1` pour les textes et boutons vérifiés dans les deux modes.
 Ils ne remplacent pas une vérification visuelle de l'application compilée.
 
+## Image Red Hat UBI 9 minimale
+
+`Dockerfile.ubi9` part uniquement de `registry.access.redhat.com/ubi9/ubi-minimal:9.7`.
+Les RPM sont installés avec `microdnf`, en activant le module Red Hat `nodejs:24`.
+Aucun dépôt Alpine, Debian, EPEL ou NodeSource n'est ajouté. La compilation et
+l'installation des dépendances de production se font dans des étapes séparées.
+L'image finale contient le client compilé, les dépendances des seuls workspaces
+backend, Node.js, npm/npx et Python, ainsi que `uv`/`uvx` pour les serveurs MCP.
+Les compilateurs et pip ne sont pas copiés dans l'image finale.
+
+Les installations désactivent les dépendances RPM faibles et les documents, nettoient
+DNF dans la même couche et suppriment les caches npm et pip. L'application s'exécute
+avec l'utilisateur `1001`, avec des dossiers de données compatibles avec le groupe
+racine et les identifiants arbitraires d'OpenShift.
+
+`LIBRECHAT_LOG_DIR=/app/logs` aligne les logs de l'API sur le dossier préparé dans
+l'image et le volume Compose. Pour une image construite avant cette correction,
+ajouter cette variable dans `services.api.environment` puis recréer le conteneur.
+Le dossier hôte `logs` doit être accessible en écriture à l'utilisateur configuré
+dans Compose ; sous WSL, privilégier un dossier dans le système de fichiers Linux.
+
+Prévoir au moins 10 Go libres pour les étapes de compilation et les couches
+intermédiaires, dans le stockage Podman et son dossier temporaire. Leur taille est
+supérieure à celle de l'image finale. `TMPDIR` peut déplacer les fichiers temporaires
+vers un volume disposant de plus d'espace.
+
+Construction locale, avec une seule architecture et une compilation à la fois :
+
+```bash
+podman build --file Dockerfile.ubi9 --target searchbot --platform linux/amd64 --jobs 1 --tag localhost/searchbot/librechat:ubi9 .
+```
+
+Validation locale effectuée avec Podman : construction complète réussie, image
+`linux/amd64` de 1,27 Go non compressés. Les contrôles dans le conteneur vérifient
+UBI 9, Node.js 24, l'utilisateur `1001`, les imports des modules backend, la
+configuration Searchbot, le module natif Sharp, le client compilé et l'écriture
+dans les dossiers de données. Les compilateurs, pip et les caches de téléchargement
+sont absents de l'image finale. Cette vérification utilise les dépôts UBI publics ;
+elle ne couvre pas un déploiement complet avec MongoDB ni l'accès à Satellite.
+
+### Construction via Red Hat Satellite
+
+Remplacer `UBI_IMAGE` par la référence UBI 9 importée dans votre registre d'entreprise.
+Le secret `satellite-repos` contient un fichier `.repo` configuré avec vos URL Satellite,
+les clés de signature RPM et, si nécessaire, les chemins de certificats ci-dessous.
+Lorsque ce secret est fourni, seuls les dépôts de ce fichier sont utilisés par DNF :
+les dépôts publics de l'image sont exclus de cette construction.
+
+```bash
+podman build --file Dockerfile.ubi9 --target searchbot --platform linux/amd64 --jobs 1 \
+  --build-arg UBI_IMAGE=registre.entreprise/ubi9/ubi-minimal:9.7 \
+  --secret id=satellite-repos,src=/chemin/satellite.repo \
+  --secret id=satellite-ca,src=/chemin/satellite-ca.pem \
+  --secret id=satellite-cert,src=/chemin/client.pem \
+  --secret id=satellite-key,src=/chemin/client.key \
+  --tag localhost/searchbot/librechat:ubi9 .
+```
+
+Dans le `.repo`, utiliser `sslcacert=/run/secrets/satellite-ca.pem`, et si votre
+Satellite demande une authentification client, `sslclientcert=/run/secrets/satellite-cert.pem`
+et `sslclientkey=/run/secrets/satellite-key.pem`. Conserver la validation TLS et RPM.
+Omettre les secrets de certificats inutiles. Les dépôts doivent fournir le module
+Node.js 24, npm, Python 3, pip et les outils GCC/make. Les secrets sont montés pendant
+les installations et ne sont pas embarqués dans l'image.
+
+Satellite fournit les RPM ; LibreChat a également besoin des dépendances npm et du
+paquet Python `uv`. Pour vos miroirs internes, ajouter `--secret id=npmrc,src=/chemin/npmrc`
+et `--secret id=pip-config,src=/chemin/pip.conf`. La configuration pip utilise
+`index-url` et la configuration npm `registry` (avec les authentifiants nécessaires).
+Certaines dépendances du lockfile pointent directement vers des archives externes :
+elles doivent aussi être accessibles ou répliquées selon votre politique réseau.
+La vérification locale des dépôts UBI publics ne valide pas l'accès à votre Satellite.
+
+## Conditions d'utilisation après connexion
+
+La redirection OpenID reste directe vers Keycloak, y compris après expiration du
+token. Les conditions sont demandées après authentification, une seule fois par
+compte et par version. Dans votre configuration externe, conserver vos autres
+paramètres `interface` et ajouter :
+
+```yaml
+interface:
+  termsOfService:
+    modalAcceptance: true
+    version: "2026-12-12"
+    modalTitle: "Conditions d'utilisation"
+    modalContent: "Votre texte de conditions d'utilisation."
+```
+
+Lors d'une modification des conditions, changer aussi `version`, puis recharger
+la configuration ou redémarrer l'API. Chaque utilisateur doit accepter cette
+nouvelle version ; les connexions suivantes ne demandent plus d'acceptation.
+Les dates restent stables tant que la version ne change pas. Sans `version`, les
+acceptations historiques restent valables ; `config/reset-terms.js` reste utilisable
+pour les réinitialiser explicitement. Ajouter une version pour la première fois
+demande une nouvelle acceptation aux comptes existants.
+
+Le serveur compare aussi la version pour les fonctionnalités protégées, dont les
+tâches planifiées et l'enrôlement des serveurs de code. Un onglet qui affiche une
+ancienne version ne peut pas enregistrer l'acceptation de la nouvelle : le client
+recharge la configuration et l'état d'acceptation après ce refus.
+La première installation de ce changement nécessite de reconstruire l'image ;
+les modifications ultérieures du texte et de sa version dans un YAML monté ne
+nécessitent pas de rebuild. Conserver `OPENID_AUTO_REDIRECT=true` pour la redirection
+SSO automatique. L'image et l'archive précédemment validées ne contiennent pas encore
+ce changement.
+
 ## Construction et publication depuis une machine locale
 
 Prérequis : Podman (recommandé sur Fedora) ou Docker avec Buildx, et Azure CLI pour
@@ -91,12 +212,9 @@ Résultat : `aksbootstrap.azurecr.io/searchbot/librechat:v1`.
 Sans argument de tag, le script utilise les 12 premiers caractères du commit courant.
 Il construit le contenu du dossier local, y compris les modifications non commitées.
 Utiliser un dossier propre pour qu'un tag de commit identifie exactement le contenu.
-`ACR_NAME`, `ACR_REPOSITORY` et `PLATFORM` permettent de changer le registre,
-le dépôt et la plateforme (par défaut `linux/amd64`). Pour `build`, garder une seule
-plateforme compatible avec le moteur local. Avec Podman, `build` et `publish`
-utilisent une seule plateforme. Avec Docker Buildx, `publish` peut utiliser plusieurs
-plateformes si le constructeur les prend en charge. Une autre architecture nécessite
-un constructeur ou une émulation adaptés.
+`ACR_NAME` et `ACR_REPOSITORY` permettent de changer le registre et le dépôt.
+Le script construit une seule architecture : `linux/amd64`. Il utilise
+`Dockerfile.ubi9` ; `CONTAINERFILE` permet de sélectionner un autre fichier.
 
 Sans moteur de conteneurs local, ACR Tasks peut construire directement le dossier et publier :
 

@@ -1334,11 +1334,14 @@ export type TCustomConfigSpeechResponse = { [key: string]: string };
 export type TUserTermsResponse = {
   termsAccepted: boolean;
   termsAcceptedAt: Date | string | null;
+  termsAcceptedVersion?: string | null;
+  termsVersion?: string | null;
 };
 
 export type TAcceptTermsResponse = {
   message: string;
   termsAcceptedAt: Date | string;
+  termsAcceptedVersion?: string | null;
 };
 
 export type TBannerResponse = TBanner | null;
