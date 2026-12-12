@@ -11,6 +11,64 @@ manifeste PWA avant de calculer les empreintes du cache hors ligne. Elle embarqu
 `config.yaml` sous `/app/librechat.yaml`, avec `APP_TITLE=Search Bot`.
 La cible par défaut `api-build` conserve l'image LibreChat d'origine.
 
+## Proposition de thème vert
+
+`theme.yaml` propose une variante `searchbot-forest`, inspirée des couleurs du
+[site de référence](https://www.ubp.com/fr), sans reprendre son nom, ses logos,
+ses images ou ses fichiers de police. Ce fichier est un fragment de configuration,
+pas un remplacement complet de votre configuration LibreChat. La palette violette
+de `config.yaml` reste le défaut de l'image.
+
+| Rôle | Clair | Sombre |
+| --- | --- | --- |
+| Liens et accent | `#00635B` | `#70D1C1` |
+| Boutons à texte blanc | `#00635B` | `#00635B` |
+| Survol des boutons | `#004D47` | `#006E64` |
+| Conversation | `#FFFFFF` | `#18201F` |
+| Barre latérale et historique | `#00635B` | `#00635B` |
+| Sélection de navigation dans la barre latérale | `#004D47` | `#006E64` |
+| Sélection des onglets | `#F5F0C7` | `#44401E` |
+
+Pour l'activer, remplacer uniquement `interface.theme` dans le fichier externe
+monté sous `/app/librechat.yaml` par celui de `theme.yaml`. Ne pas ajouter un second
+bloc `interface`, et conserver vos endpoints, paramètres de sécurité et
+`interface.customWelcome`. Redémarrer ensuite `LibreChat-API`, puis recharger
+la page. L'image doit d'abord avoir été reconstruite avec `sidebar.css` pour que
+les textes soient lisibles sur le nouveau fond vert. Une fois cette image déployée,
+les changements de couleurs dans le YAML ne nécessitent plus de rebuild.
+Les modes de contraste élevé restent prioritaires ; la variante ne change pas
+les icônes ou le manifeste PWA.
+
+`sidebar.css` limite les textes et icônes clairs, les survols verts et le champ de
+recherche au thème `searchbot-forest`, dans le rail et les panneaux de la barre
+latérale sur ordinateur et mobile. Le texte du chat et les menus rendus hors de
+ces conteneurs conservent leurs couleurs. Cette portée locale est nécessaire car
+le contrat de thème ne propose pas de couleur de texte propre à la barre latérale.
+La feuille réutilise les variables sémantiques du thème plutôt que des couleurs
+codées en dur et n'est importée que pendant la préparation de l'image Searchbot.
+
+## Logo dans la navigation
+
+La préparation de l'image Searchbot ajoute le logo actuel `assets/logo.svg` en haut
+du rail de navigation sur ordinateur, en mode compact comme avec les libellés.
+L'image conserve une taille fixe, n'ajoute aucune commande et reste décorative
+pour les lecteurs d'écran. Le menu mobile est inchangé. Les sources du client
+LibreChat et la cible de construction par défaut restent inchangées.
+
+Ce changement est compilé : construire et publier une nouvelle image Searchbot,
+puis utiliser son tag et recréer le conteneur API. Un simple redémarrage de l'ancienne
+image ne peut pas ajouter le logo au rail.
+
+Tests ciblés depuis la racine, avec Node 22.23 ou plus récent et les dépendances installées :
+
+```bash
+node --experimental-strip-types --test branding/searchbot/prepare.spec.mjs branding/searchbot/theme.spec.mjs
+```
+
+Les tests contrôlent la préparation du logo, les tokens du thème et un contraste
+minimal de `4.5:1` pour les textes et boutons vérifiés dans les deux modes.
+Ils ne remplacent pas une vérification visuelle de l'application compilée.
+
 ## Construction et publication depuis une machine locale
 
 Prérequis : Podman (recommandé sur Fedora) ou Docker avec Buildx, et Azure CLI pour
