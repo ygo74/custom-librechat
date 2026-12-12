@@ -1,0 +1,19 @@
+:root[data-theme='searchbot-forest'] [data-icon-motion-scope='sidebar'] {
+  --text-primary: var(--text-inverted);
+  --text-secondary: var(--text-inverted);
+  --text-secondary-alt: var(--text-inverted);
+  --text-tertiary: var(--text-inverted);
+  --text-muted: var(--text-inverted);
+  --link: var(--text-inverted);
+  --link-hover: var(--text-inverted);
+  --focus-control: var(--text-inverted);
+  --focus-outline: var(--text-inverted);
+  --surface-nav-hover: var(--surface-inverted-hover);
+  --surface-nav-selected: var(--surface-inverted-hover);
+  --surface-hover: var(--surface-inverted-hover);
+  --surface-hover-alt: var(--surface-inverted-hover);
+  --surface-active: var(--surface-inverted-hover);
+  --surface-active-alt: var(--surface-inverted-hover);
+  --surface-pressed: var(--surface-inverted-hover);
+  --surface-search: var(--surface-inverted-hover);
+}

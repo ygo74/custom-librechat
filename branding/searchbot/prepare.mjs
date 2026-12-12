@@ -32,6 +32,17 @@ await replace('vite.config.ts', [
   ["background_color: '#000000'", "background_color: '#ffffff'"],
   ["theme_color: '#009688'", "theme_color: '#7253ed'"],
 ]);
+await replace('src/components/UnifiedSidebar/ExpandedPanel.tsx', [
+  ["import './navigation.css';", "import './navigation.css';\nimport './searchbot.css';"],
+  [
+    '      {workspace ? (',
+    '      <img src="assets/logo.svg" alt="" className="size-9 shrink-0 self-center object-contain" />\n      {workspace ? (',
+  ],
+]);
+await cp(
+  resolve(source, 'sidebar.css'),
+  resolve(client, 'src/components/UnifiedSidebar/searchbot.css'),
+);
 await cp(resolve(source, 'assets'), resolve(client, 'public/assets'), {
   recursive: true,
 });
