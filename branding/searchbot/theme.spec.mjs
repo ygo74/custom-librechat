@@ -7,10 +7,17 @@ import {
   collectThemeWarningIssues,
 } from '../../packages/data-provider/src/theme.ts';
 
-const { load } = createRequire(import.meta.url)('js-yaml');
+const require = createRequire(import.meta.url);
+const { load } = require('js-yaml');
+const { resolveTheme, deploymentThemeSchema, defaultTheme, darkTheme } = require(
+  'librechat-data-provider',
+);
 const {
   interface: { theme },
 } = load(await readFile(new URL('./theme.yaml', import.meta.url), 'utf8'));
+const {
+  interface: { theme: standard },
+} = load(await readFile(new URL('./theme-standard.yaml', import.meta.url), 'utf8'));
 
 function luminance(rgb) {
   const channels = rgb.split(' ').map((value) => {
@@ -29,6 +36,44 @@ test('proposed theme uses supported LibreChat tokens', () => {
   assert.deepEqual(collectThemeIssues(theme), []);
   assert.deepEqual(collectThemeWarningIssues(theme), []);
 });
+
+test('light-panel theme passes the deployment schema without dropping colors', () => {
+  assert.deepEqual(collectThemeIssues(standard), []);
+  assert.deepEqual(collectThemeWarningIssues(standard), []);
+  assert.ok(deploymentThemeSchema.safeParse(standard).success);
+});
+
+for (const mode of ['light', 'dark']) {
+  test(`${mode} light-panel theme paints menus, user messages and send actions`, () => {
+    const { colors } = resolveTheme(standard, mode);
+    const base = mode === 'light' ? defaultTheme : darkTheme;
+    for (const token of [
+      'rgb-surface-hover',
+      'rgb-surface-active-alt',
+      'rgb-surface-user-message',
+      'rgb-button-primary',
+      'rgb-surface-submit',
+    ]) {
+      assert.equal(colors[token], standard.modes[mode].colors[token]);
+      assert.notEqual(colors[token], base[token]);
+    }
+    for (const background of [
+      'rgb-surface-hover',
+      'rgb-surface-active-alt',
+      'rgb-surface-user-message',
+    ]) {
+      assert.ok(contrast(colors['rgb-text-primary'], colors[background]) >= 4.5, background);
+    }
+    for (const background of [
+      'rgb-button-primary',
+      'rgb-button-primary-hover',
+      'rgb-surface-submit',
+      'rgb-surface-submit-hover',
+    ]) {
+      assert.ok(contrast(colors['rgb-text-inverted'], colors[background]) >= 4.5, background);
+    }
+  });
+}
 
 for (const mode of ['light', 'dark']) {
   test(`${mode} primary controls and text meet 4.5:1 contrast`, () => {
