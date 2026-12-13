@@ -34,6 +34,7 @@ export enum EModelEndpoint {
   assistants = 'assistants',
   azureAssistants = 'azureAssistants',
   agents = 'agents',
+  agui = 'agui',
   custom = 'custom',
   bedrock = 'bedrock',
 }

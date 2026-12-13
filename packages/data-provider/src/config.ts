@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { aguiEndpointsSchema } from './agui';
 import type { ZodError } from 'zod';
 import type { TEndpointsConfig, TModelsConfig, TConfig } from './types';
 import {
@@ -180,6 +181,7 @@ export type DeploymentOnlyConfigReason = 'startup' | 'operator' | 'unused';
  * a stored override had no effect rather than a dangerous one.
  */
 export const DEPLOYMENT_ONLY_CONFIG_PATHS: Readonly<Record<string, DeploymentOnlyConfigReason>> = {
+  'endpoints.agui': 'operator',
   persistence: 'operator',
   configCache: 'operator',
   'telemetry.stackTraceLimit': 'operator',
@@ -5122,6 +5124,7 @@ export const configSchema = z.object({
       [EModelEndpoint.azureAssistants]: assistantEndpointSchema.optional(),
       [EModelEndpoint.assistants]: assistantEndpointSchema.optional(),
       [EModelEndpoint.agents]: agentsEndpointSchema.unwrap().optional(),
+      [EModelEndpoint.agui]: aguiEndpointsSchema.optional(),
       [EModelEndpoint.custom]: customEndpointsSchema.optional(),
       [EModelEndpoint.bedrock]: bedrockEndpointSchema.optional(),
     })
@@ -5221,6 +5224,7 @@ export const defaultEndpoints: EModelEndpoint[] = [
 ];
 
 export const alternateName = {
+  [EModelEndpoint.agui]: 'AG-UI',
   [EModelEndpoint.openAI]: 'OpenAI',
   [EModelEndpoint.assistants]: 'Assistants',
   [EModelEndpoint.agents]: 'My Agents',
@@ -5439,6 +5443,7 @@ export const initialModelsConfig: TModelsConfig = {
 };
 
 export const EndpointURLs = {
+  [EModelEndpoint.agui]: `${apiBaseUrl()}/api/agui/chat`,
   [EModelEndpoint.assistants]: `${apiBaseUrl()}/api/assistants/v2/chat`,
   [EModelEndpoint.azureAssistants]: `${apiBaseUrl()}/api/assistants/v1/chat`,
   [EModelEndpoint.agents]: `${apiBaseUrl()}/api/${EModelEndpoint.agents}/chat`,

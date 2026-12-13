@@ -148,6 +148,7 @@ export interface AppConfig {
   /** Available tools */
   availableTools?: Record<string, FunctionTool>;
   endpoints?: {
+    agui?: import('librechat-data-provider').AGUIEndpoint[];
     /** Admin exemption list of host:port pairs that bypass the SSRF private-IP block */
     allowedAddresses?: string[];
     /** How long the admin config catalog reuses a scope's model lists, in milliseconds */

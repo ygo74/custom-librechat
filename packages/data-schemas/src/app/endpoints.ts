@@ -1,4 +1,4 @@
-import { EModelEndpoint } from 'librechat-data-provider';
+import { EModelEndpoint, aguiEndpointsSchema } from 'librechat-data-provider';
 import type {
   TEndpoint,
   TGoogleEndpoint,
@@ -39,9 +39,11 @@ export const loadEndpoints = (
   all?: Partial<import('librechat-data-provider').TEndpoint>;
   agents?: Partial<TAgentsEndpoint>;
   custom?: import('librechat-data-provider').TCustomEndpoints;
+  agui?: import('librechat-data-provider').AGUIEndpoint[];
 } => {
   const loadedEndpoints: AppConfig['endpoints'] = {};
   const endpoints = config?.endpoints;
+  if (endpoints?.agui) loadedEndpoints.agui = aguiEndpointsSchema.parse(endpoints.agui);
 
   if (endpoints?.[EModelEndpoint.azureOpenAI]) {
     loadedEndpoints[EModelEndpoint.azureOpenAI] = azureConfigSetup(config);

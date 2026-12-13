@@ -48,6 +48,7 @@ const endpointSchemas: Record<EndpointSchemaLookupKey, EndpointSchema> = {
   [EModelEndpoint.assistants]: assistantSchema,
   [EModelEndpoint.azureAssistants]: assistantSchema,
   [EModelEndpoint.agents]: compactAgentsSchema,
+  [EModelEndpoint.agui]: openAISchema,
   [EModelEndpoint.bedrock]: bedrockInputSchema,
 };
 
@@ -72,6 +73,7 @@ const getFallbackEndpointSchema = <TSchema>(
 /** Get the enabled endpoints from the `ENDPOINTS` environment variable */
 export function getEnabledEndpoints() {
   const defaultEndpoints: string[] = [
+    EModelEndpoint.agui,
     EModelEndpoint.openAI,
     EModelEndpoint.agents,
     EModelEndpoint.assistants,
@@ -317,6 +319,7 @@ type CompactEndpointSchema =
   | typeof bedrockInputSchema;
 
 const compactEndpointSchemas: Record<EndpointSchemaLookupKey, CompactEndpointSchema> = {
+  [EModelEndpoint.agui]: openAISchema,
   [EModelEndpoint.openAI]: openAISchema,
   [EModelEndpoint.azureOpenAI]: openAISchema,
   [EModelEndpoint.custom]: openAISchema,

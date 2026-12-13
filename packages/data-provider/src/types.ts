@@ -674,6 +674,8 @@ export type ResponsesApiRoute = {
 export type ResponsesApiRouting = Record<string, ResponsesApiRoute>;
 
 export type TConfig = {
+  /** Server-filtered external agent ids and their display names. */
+  modelLabels?: Record<string, string>;
   responsesApiRouting?: ResponsesApiRouting;
   /** Azure model name -> the `reasoning_effort` values its deployment declares. */
   modelReasoningEfforts?: Record<string, string[]>;
