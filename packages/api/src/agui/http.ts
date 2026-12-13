@@ -1,9 +1,9 @@
-import { isIP } from 'node:net';
 import { Agent } from 'undici';
+import { isIP } from 'node:net';
 import { aguiUrlSchema } from 'librechat-data-provider';
 import type { AGUIEndpoint } from 'librechat-data-provider';
-import { createSSRFSafeUndiciConnect } from '~/auth/agent';
 import { normalizeAllowedAddressesSet, isAddressInAllowedSet } from '~/auth/allowedAddresses';
+import { createSSRFSafeUndiciConnect } from '~/auth/agent';
 import { isPrivateIP } from '~/auth/ip';
 
 export class AGUIError extends Error {
@@ -34,13 +34,14 @@ export function createAGUIHTTP(
     const host = url.hostname.replace(/^\[|\]$/g, '');
     const port = url.port || (url.protocol === 'https:' ? '443' : '80');
     // IP literals bypass Node's DNS lookup, so validate them before connecting.
-    if (isIP(host) && isPrivateIP(host) && !isAddressInAllowedSet(host, normalizeAllowedAddressesSet(endpoint.allowedAddresses), port))
+    if (
+      isIP(host) &&
+      isPrivateIP(host) &&
+      !isAddressInAllowedSet(host, normalizeAllowedAddressesSet(endpoint.allowedAddresses), port)
+    )
       throw new AGUIError('AGUI_UPSTREAM_FAILED');
     const dispatcher = new Agent({
-      connect: createSSRFSafeUndiciConnect(
-        endpoint.allowedAddresses,
-        port,
-      ),
+      connect: createSSRFSafeUndiciConnect(endpoint.allowedAddresses, port),
     });
     const options: RequestInit & { dispatcher: Agent } = { ...init, redirect: 'error', dispatcher };
     try {

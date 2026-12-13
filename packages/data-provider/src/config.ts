@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { aguiEndpointsSchema } from './agui';
 import type { ZodError } from 'zod';
 import type { TEndpointsConfig, TModelsConfig, TConfig } from './types';
 import {
@@ -42,6 +41,7 @@ import {
   scheduledMCPReadOnlyPolicySchema,
 } from './types/scheduleConsent';
 import { partialWithoutDefaults } from './zod';
+import { aguiEndpointsSchema } from './agui';
 
 export const tenantIdSchema = z
   .string()

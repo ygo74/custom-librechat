@@ -2,8 +2,8 @@ import { z } from 'zod';
 import type { AGUIEndpoint } from 'librechat-data-provider';
 import type { AGUICache, AGUIIdentity, AGUIToken } from './auth';
 import type { AGUIHTTP } from './http';
-import { aguiFingerprint } from './auth';
 import { AGUIError, readAGUIJSON } from './http';
+import { aguiFingerprint } from './auth';
 
 interface VisibilityDeps {
   http: AGUIHTTP;

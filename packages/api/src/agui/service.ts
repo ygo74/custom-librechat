@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { randomUUID } from 'node:crypto';
 import {
   aguiEndpointsSchema,
   ContentTypes,
@@ -9,19 +9,19 @@ import {
 import type { AGUIEndpoint, TSpecsConfig } from 'librechat-data-provider';
 import type { Response } from 'express';
 import type { GenerationJobManagerClass } from '~/stream/GenerationJobManager';
-import type { ServerRequest } from '~/types';
 import type { AGUICache, AGUIIdentity, AGUIToken } from './auth';
-import type { AGUIHTTP } from './http';
-import type { AGUIStoredMessage } from './history';
 import type { AGUIContinuation, AGUIMessage } from './hitl';
-import { toClientPendingAction } from '~/agents/hitl/policy';
+import type { AGUIStoredMessage } from './history';
+import type { ServerRequest } from '~/types';
+import type { AGUIHTTP } from './http';
 import { aguiInterruptSchema, readAGUIEvents } from './protocol';
 import { aguiAssistantMessage, aguiHistory } from './history';
+import { toClientPendingAction } from '~/agents/hitl/policy';
 import { buildAGUIResume, createAGUIPending } from './hitl';
 import { aguiFingerprint, createAGUIAuth } from './auth';
 import { createAGUIVisibility } from './visibility';
-import { AGUIError } from './http';
 import { AGUIMapper } from './mapping';
+import { AGUIError } from './http';
 
 export interface AGUIServiceDeps {
   http: AGUIHTTP;

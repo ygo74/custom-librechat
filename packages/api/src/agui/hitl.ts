@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { randomUUID } from 'node:crypto';
 import type { Agents, AGUIEndpoint } from 'librechat-data-provider';
+import type { AGUIInterrupt } from './protocol';
 import type { AGUIMapper } from './mapping';
 import type { AGUIPart } from './mapping';
-import type { AGUIInterrupt } from './protocol';
 import { aguiFingerprint } from './auth';
 import { AGUIError } from './http';
 
