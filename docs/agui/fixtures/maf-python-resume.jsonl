@@ -1,0 +1,7 @@
+{"type": "RUN_STARTED", "threadId": "fixture-thread", "runId": "fixture-run-2"}
+{"type": "TOOL_CALL_RESULT", "messageId": "f9fbfea6-9b6f-4906-8431-bfbcc2b77e12", "toolCallId": "send-call", "content": "Sent to alice", "role": "tool"}
+{"type": "TEXT_MESSAGE_START", "messageId": "d82458e9-4f17-4824-b867-4d829baf2cef", "role": "assistant"}
+{"type": "TEXT_MESSAGE_CONTENT", "messageId": "d82458e9-4f17-4824-b867-4d829baf2cef", "delta": "Email sent."}
+{"type": "TEXT_MESSAGE_END", "messageId": "d82458e9-4f17-4824-b867-4d829baf2cef"}
+{"type": "MESSAGES_SNAPSHOT", "messages": [{"id": "user", "role": "user", "content": "Send email"}, {"id": "approval-response-af-call-5d0280d9a5b2476385d41bff022f39ec", "role": "tool", "content": "Sent to alice", "toolCallId": "send-call"}, {"id": "d82458e9-4f17-4824-b867-4d829baf2cef", "role": "assistant", "content": "Email sent."}]}
+{"type": "RUN_FINISHED", "threadId": "fixture-thread", "runId": "fixture-run-2"}

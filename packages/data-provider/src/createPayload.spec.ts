@@ -25,6 +25,16 @@ const previewedResponse = {
 } as unknown as TMessage;
 
 describe('createPayload', () => {
+  it('submits a standalone AG-UI agent to its dedicated endpoint', () => {
+    const { server, payload } = createPayload({
+      userMessage: { text: 'Hello', messageId: 'user-1', isCreatedByUser: true },
+      conversation: { conversationId: 'new', endpoint: EModelEndpoint.agui },
+      endpointOption: { endpoint: EModelEndpoint.agui, model: 'compliance' },
+    } as unknown as TSubmission);
+    expect(server).toContain('/api/agui/chat');
+    expect(payload).toMatchObject({ endpoint: 'agui', model: 'compliance' });
+    expect(payload).not.toHaveProperty('agent_id');
+  });
   it.each([
     ['regenerate', { isRegenerate: true }],
     ['continue', { isEdited: true, isContinued: true }],
