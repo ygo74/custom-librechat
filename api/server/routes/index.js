@@ -33,6 +33,7 @@ const pullRequests = require('./pullRequests');
 const traces = require('./traces');
 const config = require('./config');
 const agents = require('./agents');
+const agui = require('./agui');
 const channels = require('./channels');
 const roles = require('./roles');
 const oauth = require('./oauth');
@@ -74,6 +75,7 @@ module.exports = {
   banner,
   openapi,
   agents,
+  agui,
   channels,
   convos,
   traces,
