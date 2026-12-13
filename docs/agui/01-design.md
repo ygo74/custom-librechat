@@ -56,9 +56,11 @@ les routes de run/reprise, avec le rôle authentifié côté serveur.
 token endpoint contient `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`,
 `subject_token_type=urn:ietf:params:oauth:token-type:access_token`, le jeton
 utilisateur, `requested_token_type`, audience et scopes explicites. Keycloak
-26.5.6 doit être configuré pour autoriser cet échange. LibreChat ne fabrique pas
-les claims `sub`/`act` : leur présence et leur sémantique doivent être vérifiées
-sur l'IdP réel. Un échec d'échange arrête l'opération sans repli.
+26.5.6 doit être configuré pour autoriser cet échange. LibreChat exige le `sub`
+utilisateur préservé, `act.sub` égal au client agissant, l'audience et les scopes
+demandés, ainsi qu'une expiration valide. Il ne fabrique pas de claims. Le profil
+Keycloak nécessite un mapper explicite pour `act` ; voir le guide et la fixture.
+L'agent valide la signature et l'issuer. Un échec arrête l'opération sans repli.
 
 Le cache des échanges est injecté, borné par `expires_in`, avec marge de sécurité.
 Clé : identité/tenant, configuration et hash du jeton source. Les échanges
@@ -84,14 +86,14 @@ LibreChat existant. Les contrôles de propriétaire/tenant, de termes acceptés,
 de modération et de limites s'appliquent. La génération utilise le gestionnaire
 existant, sans initialisation d'un agent ou d'un graphe local.
 
-| Événement AG-UI | Projection LibreChat |
-| --- | --- |
-| RUN_STARTED | Validation du thread/run attendu |
-| TEXT_MESSAGE_START/CONTENT/END | Parties texte, streaming par index |
-| TOOL_CALL_START/ARGS/END | Partie outil ; END termine les arguments, pas l'exécution |
-| TOOL_CALL_RESULT | Résultat de l'outil |
-| RUN_ERROR | Erreur locale stable, sans texte brut distant |
-| RUN_FINISHED | Succès, ou suspension lorsqu'une interruption est présente |
+| Événement AG-UI                 | Projection LibreChat                                        |
+| ------------------------------- | ----------------------------------------------------------- |
+| RUN_STARTED                     | Validation du thread/run attendu                            |
+| TEXT_MESSAGE_START/CONTENT/END  | Parties texte, streaming par index                          |
+| TOOL_CALL_START/ARGS/END        | Partie outil ; END termine les arguments, pas l'exécution   |
+| TOOL_CALL_RESULT                | Résultat de l'outil                                         |
+| RUN_ERROR                       | Erreur locale stable, sans texte brut distant               |
+| RUN_FINISHED                    | Succès, ou suspension lorsqu'une interruption est présente  |
 | CUSTOM librechat.ui.resource.v1 | Ressource `ui://` liée à un outil, renderer MCP-UI existant |
 
 Le parseur SSE borne chaque frame et le contenu total, gère les frontières de
@@ -99,8 +101,8 @@ chunks UTF-8/CRLF, refuse les séquences incohérentes et exige un terminal. Les
 requêtes interdisent les redirections et utilisent la protection SSRF à la
 connexion DNS, y compris pour la découverte et l'échange de jetons.
 
-Le contrat d'interruption doit être vérifié sur une fixture réelle MAF
-`agent-framework 1.27.0`. Le profil pydantic-ai du fork (`outcome.interrupts`,
+Le contrat d'interruption a été vérifié sur une fixture réelle MAF Python :
+`agent-framework-core 1.27.0`, SDK AG-UI `1.8.2`, protocole `1.0.0`. Le profil pydantic-ai du fork (`outcome.interrupts`,
 `resume[]`) ne prouve pas sa compatibilité MAF. Chaque interruption doit désigner
 un outil connu, ses vrais arguments et les décisions permises. Une décision
 partielle, dupliquée, inconnue ou une édition JSON invalide est refusée.
