@@ -14,6 +14,7 @@ import type {
   AgentCapabilities,
 } from 'librechat-data-provider';
 import type { AppConfig } from '@librechat/data-schemas';
+import type { Response } from 'express';
 import type { ServerRequest, TCustomEndpointsConfig } from '~/types';
 import type { GetAppConfigOptions } from '~/app/service';
 import { loadCustomEndpointsConfig as defaultLoadCustomEndpoints } from '~/endpoints/custom';
@@ -24,6 +25,16 @@ import { getResponsesApiRouting } from './responses';
 type PartialEndpointEntry = Partial<TConfig> & Record<string, unknown>;
 type DefaultEndpointsResult = Record<string, PartialEndpointEntry | false | null>;
 type MutableEndpointsConfig = Record<string, PartialEndpointEntry | false | null | undefined>;
+
+/** Attach user discovery at the HTTP boundary, outside the central config module. */
+export function createEndpointsConfigHandler(
+  deps: EndpointsConfigDeps,
+): (req: ServerRequest, res: Response) => Promise<void> {
+  const { getEndpointsConfig } = createEndpointsConfigService(deps);
+  return async (req, res) => {
+    res.json(await getEndpointsConfig(req));
+  };
+}
 
 export interface EndpointsConfigDeps {
   getAGUICatalog?: (req: ServerRequest) => Promise<Array<{ id: string; name: string }>>;

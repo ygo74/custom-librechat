@@ -6,7 +6,7 @@ import type { TSpecsConfig } from 'librechat-data-provider';
 import type { AGUIStoredMessage } from './history';
 import type { ServerRequest } from '~/types';
 import type { AGUIHTTP } from './http';
-import { createEndpointsConfigService } from '~/endpoints/config/endpoints';
+import { createEndpointsConfigHandler } from '~/endpoints/config/endpoints';
 import { GenerationJobManagerClass } from '~/stream/GenerationJobManager';
 import { memoryCache, sseResponse } from './testing.helper';
 import { createAGUIService } from './service';
@@ -100,7 +100,7 @@ function harness(
       saveConvo: async (_scope, conversation) => conversation,
     },
   });
-  const endpoints = createEndpointsConfigService({
+  const endpoints = createEndpointsConfigHandler({
     getAppConfig: async () => ({
       config: {},
       fileStrategy: FileSources.local,
@@ -120,7 +120,7 @@ function harness(
   app.post('/chat', (req, res) => service.start(req as ServerRequest, res));
   app.post('/resume', (req, res) => service.resume(req as ServerRequest, res));
   app.get('/endpoints', async (req, res) => {
-    res.json(await endpoints.getEndpointsConfig(req as ServerRequest));
+    await endpoints(req as ServerRequest, res);
   });
   return {
     app,

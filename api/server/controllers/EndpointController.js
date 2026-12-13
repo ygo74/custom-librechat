@@ -1,8 +1,10 @@
-const { getEndpointsConfig } = require('~/server/services/Config');
+const { createEndpointsConfigHandler } = require('@librechat/api');
+const { getAppConfig } = require('~/server/services/Config/app');
+const loadDefaultEndpointsConfig = require('~/server/services/Config/loadDefaultEConfig');
+const { catalog: getAGUICatalog } = require('~/server/services/AGUI');
 
-async function endpointController(req, res) {
-  const endpointsConfig = await getEndpointsConfig(req);
-  res.send(JSON.stringify(endpointsConfig));
-}
-
-module.exports = endpointController;
+module.exports = createEndpointsConfigHandler({
+  getAppConfig,
+  loadDefaultEndpointsConfig,
+  getAGUICatalog,
+});

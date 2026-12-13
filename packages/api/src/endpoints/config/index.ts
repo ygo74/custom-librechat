@@ -1,4 +1,4 @@
-export { createEndpointsConfigService } from './endpoints';
+export { createEndpointsConfigService, createEndpointsConfigHandler } from './endpoints';
 export { createLoadConfigModels, configuredModelList } from './models';
 export * from './providers';
 export type { EndpointsConfigDeps } from './endpoints';
