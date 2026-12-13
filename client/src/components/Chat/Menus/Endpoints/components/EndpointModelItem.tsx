@@ -3,7 +3,7 @@ import { Pin, PinOff } from 'lucide';
 import { MorphIcon } from '@librechat/client';
 import { VisuallyHidden } from '@ariakit/react';
 import { CheckCircle2, EarthIcon } from 'lucide-react';
-import { isAgentsEndpoint, isAssistantsEndpoint } from 'librechat-data-provider';
+import { EModelEndpoint, isAgentsEndpoint, isAssistantsEndpoint } from 'librechat-data-provider';
 import type { Endpoint } from '~/common';
 import { resolveProviderIcon } from '~/hooks/Endpoint/useProviderIcon';
 import { createEndpointIcon } from '~/hooks/Endpoint/useEndpoints';
@@ -55,7 +55,12 @@ function EndpointModelItemComponent({
   const avatarUrl = endpoint?.modelIcons?.[modelId ?? ''] || null;
 
   // Use custom names if available
-  if (endpoint && modelId && isAgentsEndpoint(endpoint.value) && endpoint.agentNames?.[modelId]) {
+  if (
+    endpoint &&
+    modelId &&
+    (isAgentsEndpoint(endpoint.value) || endpoint.value === EModelEndpoint.agui) &&
+    endpoint.agentNames?.[modelId]
+  ) {
     modelName = endpoint.agentNames[modelId];
   } else if (
     endpoint &&

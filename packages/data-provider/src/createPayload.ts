@@ -42,6 +42,9 @@ export default function createPayload(submission: t.TSubmission) {
   /** Custom endpoint names are user-defined and may contain `/`, which would
    * otherwise split into extra path segments and miss the `/:endpoint` route. */
   let server = `${EndpointURLs[s.EModelEndpoint.agents]}/${encodeURIComponent(endpoint)}`;
+  if ((endpointType ?? endpoint) === s.EModelEndpoint.agui) {
+    server = EndpointURLs[s.EModelEndpoint.agui];
+  }
   if (s.isAssistantsEndpoint(endpoint)) {
     server =
       EndpointURLs[(endpointType ?? endpoint) as 'assistants' | 'azureAssistants'] +

@@ -26,6 +26,7 @@ type DefaultEndpointsResult = Record<string, PartialEndpointEntry | false | null
 type MutableEndpointsConfig = Record<string, PartialEndpointEntry | false | null | undefined>;
 
 export interface EndpointsConfigDeps {
+  getAGUICatalog?: (req: ServerRequest) => Promise<Array<{ id: string; name: string }>>;
   getAppConfig: (params: GetAppConfigOptions) => Promise<AppConfig>;
   loadDefaultEndpointsConfig: (appConfig: AppConfig) => Promise<DefaultEndpointsResult>;
   loadCustomEndpointsConfig?: (custom: unknown) => TCustomEndpointsConfig | undefined;
@@ -64,6 +65,16 @@ export function createEndpointsConfigService(deps: EndpointsConfigDeps): {
       ...defaultEndpointsConfig,
       ...customEndpointsConfig,
     };
+    delete mergedConfig.agui;
+    if (deps.getAGUICatalog) {
+      const catalog = await deps.getAGUICatalog(req);
+      if (catalog.length > 0)
+        mergedConfig.agui = {
+          type: EModelEndpoint.agui,
+          userProvide: false,
+          modelLabels: Object.fromEntries(catalog.map(({ id, name }) => [id, name])),
+        };
+    }
 
     if (appConfig.endpoints?.[EModelEndpoint.azureOpenAI]) {
       mergedConfig[EModelEndpoint.azureOpenAI] = {

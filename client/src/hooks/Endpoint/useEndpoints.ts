@@ -159,6 +159,9 @@ export const useEndpoints = ({
       if (ep === EModelEndpoint.agents && !hasModels) {
         return acc;
       }
+      if (ep === EModelEndpoint.agui && (modelsQuery.data[ep]?.length ?? 0) === 0) {
+        return acc;
+      }
 
       // Base result object with formatted default icon
       const result: Endpoint = {
@@ -174,6 +177,7 @@ export const useEndpoints = ({
           : undefined,
         icon: createEndpointIcon(ep, resolveProviderIcon({ endpoint: ep, endpointsConfig })),
       };
+      if (ep === EModelEndpoint.agui) result.agentNames = endpointsConfig?.[ep]?.modelLabels;
 
       if (ep === EModelEndpoint.agents && showAgentMarketplace) {
         result.showMarketplace = true;

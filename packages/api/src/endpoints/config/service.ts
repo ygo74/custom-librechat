@@ -23,6 +23,7 @@ export type RequestModelsConfigResult =
   | { ok: false; status: 400 | 404; error: string };
 
 export interface ModelsServiceDeps {
+  getAGUICatalog?: EndpointsConfigDeps['getAGUICatalog'];
   getAppConfig: (params: GetAppConfigOptions) => Promise<AppConfig>;
   loadDefaultModels: ModelLoader;
   loadConfigModels: ModelLoader;
@@ -57,7 +58,13 @@ export function createModelsService(deps: ModelsServiceDeps): {
       deps.loadDefaultModels(req),
       deps.loadConfigModels(req),
     ]);
-    return { ...defaults, ...configured };
+    const agui = deps.getAGUICatalog ? await deps.getAGUICatalog(req) : [];
+    const models = { ...defaults, ...configured };
+    delete models.agui;
+    return {
+      ...models,
+      ...(agui.length > 0 ? { agui: agui.map(({ id }) => id) } : {}),
+    };
   }
 
   async function resolveConfig(req: ServerRequest): Promise<AppConfig> {
@@ -75,6 +82,10 @@ export function createModelsService(deps: ModelsServiceDeps): {
     config: AppConfig,
     endpoint: string,
   ): Promise<TModelsConfig> {
+    if (endpoint === EModelEndpoint.agui) {
+      const catalog = await deps.getAGUICatalog?.(req);
+      return catalog?.length ? { agui: catalog.map(({ id }) => id) } : {};
+    }
     const configured = await deps.loadConfigModels(req, endpoint);
     if (Object.prototype.hasOwnProperty.call(configured, endpoint)) {
       return { [endpoint]: configured[endpoint] };
@@ -120,6 +131,7 @@ export function createModelsService(deps: ModelsServiceDeps): {
     }
     const config = await resolveConfig(req);
     const { getEndpointsConfig } = createEndpointsConfigService({
+      getAGUICatalog: deps.getAGUICatalog,
       getAppConfig: deps.getAppConfig,
       loadDefaultEndpointsConfig: async () => {
         const enabled = getEnabledEndpoints();

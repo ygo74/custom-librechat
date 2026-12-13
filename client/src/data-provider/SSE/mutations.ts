@@ -76,6 +76,8 @@ const buildResumeBase = (fields: ResumeAgentFields) => ({
   ...fields,
   endpoint: fields.endpoint ?? EModelEndpoint.agents,
 });
+const resumeURL = (fields: ResumeAgentFields) =>
+  `${apiBaseUrl()}/api/${(fields.endpointType ?? fields.endpoint) === EModelEndpoint.agui ? 'agui' : 'agents'}/chat/resume`;
 
 export interface SubmitToolApprovalParams extends ResumeAgentFields {
   /** Identifies the paused action; the server 409s a stale/mismatched id. */
@@ -93,7 +95,7 @@ export const submitToolApproval = async (
   params: SubmitToolApprovalParams,
 ): Promise<ResumeResponse> => {
   const { actionId, decisions, ...fields } = params;
-  return postGenerationRequest<ResumeResponse>(`${apiBaseUrl()}/api/agents/chat/resume`, {
+  return postGenerationRequest<ResumeResponse>(resumeURL(fields), {
     ...buildResumeBase(fields),
     actionId,
     decisions,
@@ -124,7 +126,7 @@ export interface SubmitAskAnswerParams extends ResumeAgentFields {
  */
 export const submitAskAnswer = async (params: SubmitAskAnswerParams): Promise<ResumeResponse> => {
   const { actionId, answer, answers, ...fields } = params;
-  return postGenerationRequest<ResumeResponse>(`${apiBaseUrl()}/api/agents/chat/resume`, {
+  return postGenerationRequest<ResumeResponse>(resumeURL(fields), {
     ...buildResumeBase(fields),
     actionId,
     ...(answer != null && { answer }),

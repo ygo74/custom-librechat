@@ -1,6 +1,6 @@
 import React from 'react';
 import { Bot } from 'lucide-react';
-import { isAgentsEndpoint, isAssistantsEndpoint } from 'librechat-data-provider';
+import { EModelEndpoint, isAgentsEndpoint, isAssistantsEndpoint } from 'librechat-data-provider';
 import type {
   TModelSpec,
   TAgentsMap,
@@ -21,6 +21,7 @@ export function filterItems<
     value?: string;
     hasModels?: boolean;
     models?: Array<{ name: string; isGlobal?: boolean }>;
+    agentNames?: Record<string, string>;
     searchAliases?: string[];
     showMarketplace?: boolean;
   },
@@ -61,6 +62,11 @@ export function filterItems<
         if (modelId.name.toLowerCase().includes(searchTermLower)) {
           return true;
         }
+        if (
+          item.value === EModelEndpoint.agui &&
+          item.agentNames?.[modelId.name]?.toLowerCase().includes(searchTermLower)
+        )
+          return true;
 
         if (isAgentsEndpoint(item.value) && agentsMap && modelId.name in agentsMap) {
           const agentName = agentsMap[modelId.name]?.name;
@@ -88,7 +94,10 @@ export function shouldRenderEndpointOption(endpoint: {
   value?: string;
   hasModels?: boolean;
 }): boolean {
-  return !isAgentsEndpoint(endpoint.value) || endpoint.hasModels === true;
+  return (
+    !(isAgentsEndpoint(endpoint.value) || endpoint.value === EModelEndpoint.agui) ||
+    endpoint.hasModels === true
+  );
 }
 
 export function filterModels(
@@ -105,6 +114,8 @@ export function filterModels(
 
   return models.filter((modelId) => {
     let modelName = modelId;
+    if (endpoint.value === EModelEndpoint.agui)
+      modelName = endpoint.agentNames?.[modelId] ?? modelId;
 
     if (isAgentsEndpoint(endpoint.value) && agentsMap && agentsMap[modelId]) {
       modelName = agentsMap[modelId]?.name || modelId;
@@ -217,9 +228,14 @@ export const getDisplayValue = ({
     if (!endpoint) {
       return localize('com_ui_select_model');
     }
+    if (
+      endpoint.value === EModelEndpoint.agui &&
+      !endpoint.models?.some(({ name }) => name === selectedValues.model)
+    )
+      return localize('com_ui_select_model');
 
     if (
-      isAgentsEndpoint(endpoint.value) &&
+      (isAgentsEndpoint(endpoint.value) || endpoint.value === EModelEndpoint.agui) &&
       endpoint.agentNames &&
       endpoint.agentNames[selectedValues.model]
     ) {

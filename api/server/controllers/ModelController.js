@@ -1,4 +1,5 @@
 const { createModelsService } = require('@librechat/api');
+const { catalog: getAGUICatalog } = require('~/server/services/AGUI');
 const {
   config,
   getAppConfig,
@@ -9,6 +10,7 @@ const {
 
 module.exports = createModelsService({
   getAppConfig,
+  getAGUICatalog,
   loadDefaultModels,
   loadConfigModels,
   loadAsyncEndpoints,
